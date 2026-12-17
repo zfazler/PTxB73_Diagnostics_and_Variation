@@ -1,9 +1,19 @@
 # PT parent vs PT HiLo k-mer check
 
+**Background.** The PT parent of this population is the same PT individual that was sequenced to build the PT HiLo
+reference genome (Zm-PT-REFERENCE-HiLo-1.0). The PT alleles in the RILs should therefore match HiLo, apart from
+assembly errors and residual heterozygosity in that one plant.
+
 **Question.** In the B73 × PT eQTL scans, the share of cis effects where PT is lower rises with B73–PT divergence,
-whichever reference is used (B73-only, augmented, matched windows). One possible cause: the PT plants that founded
-the RILs are not the same PT as the HiLo assembly. If so, PT-allele reads at divergent genes differ from *both*
-references, map worse, and are undercounted. No HiLo-based reference can then fix the bias.
+whichever reference is used (B73-only, augmented, matched windows). One explanation would be a mismatch between the
+PT alleles in the RILs and the PT reference. Palomero Toluqueño is a genetically diverse highland landrace, so one
+might suspect that the RILs carry PT haplotypes the HiLo assembly doesn't represent. In that case, PT-allele reads
+at divergent genes would differ from *both* references, map worse and be undercounted.
+
+**Purpose.** Because the RILs' PT parent is the HiLo individual, this check is meant to **demonstrate that the bias
+is not a PT reference-genome or alignment problem**, that is, not a consequence of PT's genetic diversity as a
+landrace. If the RILs' PT reads match HiLo as well as their B73 reads match B73 v5, the PT-lower bias has to come
+from somewhere else (read mapping and counting at divergent 3′ ends, annotation, or real regulation).
 
 **Test.** In each plant, at genes where dkHMM calls the plant PT/PT, count the reads that carry 31-mers found in
 **neither** B73 v5 nor PT HiLo. Do the same at B73/B73 genes and in the 26 B73 check plants. Then ask whether
@@ -11,8 +21,8 @@ the PT/PT "neither" share rises with B73–HiLo divergence while the B73/B73 sha
 
 | Result | Meaning |
 |---|---|
-| PT/PT neither share is flat and close to B73/B73 | HiLo matches the RILs' PT parent. Look for the bias in mapping and counting instead. |
-| PT/PT rises with divergence and B73/B73 stays flat | The PT parent differs from HiLo most where B73 and HiLo differ most. HiLo-based references can't fully fix the bias. |
+| PT/PT neither share is flat and close to B73/B73 | **Expected result.** HiLo matches the RILs' PT parent, as it should, so the bias is not a PT reference problem. Look for it in mapping and counting instead. |
+| PT/PT rises with divergence and B73/B73 stays flat | Unexpected, given the shared individual. PT sequence in the RILs differs from HiLo where B73 and HiLo differ most. Check for HiLo assembly errors at those genes and for residual heterozygosity in the PT parent. |
 | Both groups rise | A shared technical cause, not the PT parent. |
 
 ## How it works
@@ -94,7 +104,7 @@ If step 3 runs out of memory, the "neither" set is large. Rerun step 2 with `MIN
 | File | Contents |
 |---|---|
 | `gene_summary.tsv.gz` | **The main table.** One row per gene: divergence (`kmer_div`, `identity`, `div_bin`); then for each group (`PP` = PT/PT, `BB` = B73/B73, `ctrl` = B73 checks, `het`): `n_units`, `n_units_neither`, `reads_*` and `umis_*` by class (`shared b73 pt mixed neither neither_any total`), and `kmers_*`. |
-| `unit_summary.tsv` | UMIs by class per plant, genotype group and divergence bin. Shows whether some lines' PT segments differ more from HiLo than others, which would point to a heterogeneous landrace donor. |
+| `unit_summary.tsv` | UMIs by class per plant, genotype group and divergence bin. Shows whether some lines' PT segments differ more from HiLo than others, which would point to residual heterozygosity in the PT parent. |
 | `library_summary.tsv` | Read accounting per library: reads, reads assigned to genes, and ambiguous reads. |
 | `set_sizes.tsv` | Sizes of the read k-mer sets. |
 | `pt_kmer_check.png/.pdf`, `_bins.tsv`, `_tests.tsv`, `_report.txt` | The analysis below. |
