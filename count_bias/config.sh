@@ -60,4 +60,5 @@ activate_env() {
   module load conda 2>/dev/null || true
   source "$(conda info --base)/etc/profile.d/conda.sh"
   conda activate "$ENV"
+  export PATH="$ENV/bin:$PATH"           # make sure this env's python wins over any env that was already active
 }
