@@ -28,7 +28,7 @@ tabs=()
 for nv in $EXISTING; do
   name=${nv%%=*}; f=${nv#*=}
   [ -s "$f" ] || { echo "skipping $name: $f not found"; continue; }
-  python $SCRIPTS/genotype_split.py --counts "$f" --layout plants_x_genes --export "$EXPORT" \
+  python $SCRIPTS/genotype_split.py --counts "$f" --export "$EXPORT" \
     --windows "$WD/gene_windows.tsv" --norm "$NORM" --name "$name" --out "$WORK/split/$name.genes.tsv.gz"
   tabs+=("$name=$WORK/split/$name.genes.tsv.gz")
 done

@@ -22,10 +22,14 @@ Input layouts:
                   (expression PN3_SID n = genotype PN3_SID 481-n). class == b73 marks the check plants.
   genes_x_units   TSV with gene_id + one column per dkHMM unit_id (merge_counts.py output). units.tsv role
                   parent_a marks the check plants.
+  genes_x_samples PTxB73xBRBseq 04_merge_pools.R output (data/processed/Zea_mays_counts.txt): genes x expression
+                  sample_id (PN<plate>_SID<n>), all genes and wells, no edgeR needed. Sample IDs go to dkHMM units by
+                  the plate-3 rule; units.tsv role parent_a marks the check plants.
+  auto (default)  .csv / .csv.gz -> plants_x_genes, .txt -> genes_x_samples, other .tsv -> genes_x_units.
 
 Output: one row per gene: divergence columns, n and mean log2 expression per group (PP, BB, het, ctrl), mean UMIs per
         group, log2fc_PP_BB with its SE and Welch t-test p, log2fc_BB_ctrl with its p.
-Run   : python genotype_split.py --counts FILE --layout plants_x_genes|genes_x_units --export EXPORT_DIR
+Run   : python genotype_split.py --counts FILE [--layout auto|plants_x_genes|genes_x_units|genes_x_samples] --export EXPORT_DIR
                                  --windows gene_windows.tsv --out genes.tsv.gz [--metadata plant_metadata.csv]
                                  [--norm div0|total] [--name LABEL]
 Date: 2026-12-17
@@ -36,7 +40,7 @@ from scipy import stats
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--counts', required=True)
-ap.add_argument('--layout', choices=['plants_x_genes', 'genes_x_units'], required=True)
+ap.add_argument('--layout', choices=['auto', 'plants_x_genes', 'genes_x_units', 'genes_x_samples'], default='auto')
 ap.add_argument('--export', required=True, help='dkHMM export dir (individual_call.tsv.gz, units.tsv)')
 ap.add_argument('--windows', required=True, help='gene_windows.tsv (kmer_div, identity) from prepare_references.py')
 ap.add_argument('--metadata', help='plant_metadata.csv for plants_x_genes (default: next to the counts)')
@@ -48,6 +52,22 @@ a = ap.parse_args()
 
 calls = pd.read_csv(f'{a.export}/individual_call.tsv.gz', sep='\t', index_col=0)
 units = pd.read_csv(f'{a.export}/units.tsv', sep='\t', dtype=str).set_index('unit_id')
+if a.layout == 'auto':
+    f = a.counts.lower()
+    a.layout = ('plants_x_genes' if f.endswith(('.csv', '.csv.gz')) else
+                'genes_x_samples' if f.endswith(('.txt', '.txt.gz')) else 'genes_x_units')
+    print(f'layout: {a.layout}')
+
+
+def geno_id(sample_ids):
+    """Expression sample_id -> dkHMM unit_id: plate 3 numbers plants in reverse (SID n -> 481 - n), as in eqtl_01."""
+    s = pd.Series(sample_ids, index=sample_ids).astype(str)
+    n = s.str.extract(r'^PN(\d)_SID(\d+)$')
+    sid = n[1].astype(float)
+    sid = sid.where(n[0] != '3', 481 - sid)
+    out = 'PN' + n[0] + '_SID' + sid.astype('Int64').astype(str)
+    return out.where(n[0].notna(), s)
+
 
 # ---- counts -> genes x units, plus which units are B73 checks ----
 if a.layout == 'plants_x_genes':
@@ -57,9 +77,7 @@ if a.layout == 'plants_x_genes':
     md = pd.read_csv(a.metadata or os.path.join(os.path.dirname(a.counts), 'plant_metadata.csv'), dtype=str)
     md = md.set_index('plant_id' if 'plant_id' in md else md.columns[0])
     if 'geno_plant_id' not in md:
-        n = md.sample_id.str.extract(r'PN(\d)_SID(\d+)')
-        rule = 'PN' + n[0] + '_SID' + np.where(n[0] == '3', (481 - n[1].astype(float)).astype('Int64').astype(str), n[1])
-        md['geno_plant_id'] = rule.where(n[0].notna(), md.sample_id)
+        md['geno_plant_id'] = geno_id(md.sample_id.tolist()).values
     md = md.reindex(c.index)
     ctrl_ids = set(md.index[md.get('class', pd.Series(dtype=str)).astype(str).str.lower().eq('b73')])
     unit_of = md.geno_plant_id
@@ -73,6 +91,15 @@ if a.layout == 'plants_x_genes':
     counts = c.T                                                      # genes x plants
     print(f'{len(c)} plants joined to dkHMM units ({int(is_ctrl.sum())} B73 checks); '
           f'{int((~keep).sum())} plants without a genotype left out')
+elif a.layout == 'genes_x_samples':
+    counts = pd.read_csv(a.counts, sep='\t', index_col=0)
+    unit_of = geno_id(list(counts.columns))
+    ok = unit_of.isin(calls.columns) | unit_of.isin(units.index[units.role.eq('parent_a')])
+    counts = counts.loc[:, ok.values]
+    unit_of = unit_of[ok]
+    is_ctrl = pd.Series(units.reindex(unit_of.values).role.eq('parent_a').values, index=counts.columns)
+    print(f'{counts.shape[1]} samples joined to dkHMM units ({int(is_ctrl.sum())} B73 checks); '
+          f'{int((~ok).sum())} samples without a genotype left out')
 else:
     counts = pd.read_csv(a.counts, sep='\t', index_col=0)
     unit_of = pd.Series(counts.columns, index=counts.columns)

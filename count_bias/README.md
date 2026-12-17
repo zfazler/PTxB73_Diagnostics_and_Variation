@@ -86,8 +86,10 @@ The threshold can be changed with `--copy-min-id` and `--copy-min-cov`.
 
 ## Running on Hazel
 
-Check the paths in `config.sh` first, especially `EXISTING`: the plant × gene UMI matrices to split. Each one needs
-`plant_metadata.csv` in the same folder.
+Check the paths in `config.sh` first, especially `EXISTING`: the UMI matrices to split. Each can be an ML_export
+`plant_counts_raw_UMI.csv.gz` (with `plant_metadata.csv` in the same folder) or the merged
+`data/processed/Zea_mays_counts.txt` from `04_merge_pools.R`, which needs no edgeR. With the second, B73 checks are
+taken from `units.tsv`.
 
 ```bash
 cd PTxB73_Diagnostics_and_Variation          # every command runs from the repository root
@@ -110,7 +112,7 @@ Expected cost (estimates, not measured on Hazel):
 Part 1 needs only the count matrices, the dkHMM export and `gene_windows.tsv`, so it also runs on a laptop:
 
 ```bash
-python count_bias/scripts/genotype_split.py --counts plant_counts_raw_UMI.csv.gz --layout plants_x_genes \
+python count_bias/scripts/genotype_split.py --counts plant_counts_raw_UMI.csv.gz \
   --export results/export --windows gene_windows.tsv --name star_b73 --out split/star_b73.genes.tsv.gz
 python count_bias/scripts/compare_bias.py star_b73=split/star_b73.genes.tsv.gz [other=...] --out results/
 ```
