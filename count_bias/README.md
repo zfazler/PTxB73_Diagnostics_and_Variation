@@ -62,6 +62,17 @@ same genes and the same bin edges for every count table. For each table and bin 
 
 Tests are the Spearman correlation and the OLS slope of `log2fc_PP_BB` on divergence, with a bootstrap CI.
 
+**Split by PT copy in the requant.** The B73 + PT requant (b73xpt-ril-genotyping `requant/01b`, `03`, `06`) made a PT
+feature only for genes whose 3′ window projected onto HiLo with identity ≥ 0.90 and coverage ≥ 0.50. Genes below
+that were counted on the B73 model alone, so their PT reads, which align better to the unannotated PT locus, can be
+lost. `bias_by_copy.tsv` and `count_bias_by_copy.png` repeat the comparison in three groups:
+- `pt_copy`: genes that got a PT copy.
+- `no_pt_copy`: genes with a PT window below the threshold.
+- `no_pt_window`: genes with no usable projection, summarized over all of them, since they have no divergence value.
+
+If the requant's PT-lower excess sits mainly in `no_pt_copy` and `no_pt_window`, the identity filter is the cause.
+The threshold can be changed with `--copy-min-id` and `--copy-min-cov`.
+
 ## Folder layout
 
 | Path | What it is |
@@ -117,8 +128,8 @@ python count_bias/scripts/compare_bias.py star_b73=split/star_b73.genes.tsv.gz [
 | `results/kmer_modes/` | The four k-mer modes on the same reads (reference: `kmer_b73`). |
 | `results/all_tables/` | Existing matrices plus `kmer_b73` and `kmer_shared` (reference: the first `EXISTING` entry). |
 
-Each results folder has `count_bias.png/.pdf`, `count_bias_report.txt`, `bias_bins.tsv`, `bias_tests.tsv` and
-`bias_genes.tsv.gz`. The figure panels are:
+Each results folder has `count_bias.png/.pdf`, `count_bias_report.txt`, `bias_bins.tsv`, `bias_tests.tsv`,
+`bias_genes.tsv.gz`, and the PT-copy split in `bias_by_copy.tsv` and `count_bias_by_copy.png/.pdf`. The figure panels are:
 - **A:** median `log2fc_PP_BB` by divergence bin.
 - **B:** PT-lower share among genes with a genotype effect.
 - **C:** per-gene change against the reference table.

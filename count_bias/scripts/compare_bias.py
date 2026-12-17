@@ -43,17 +43,21 @@ ap.add_argument('--nbins', type=int, default=5)
 ap.add_argument('--fdr', type=float, default=0.05)
 ap.add_argument('--boot', type=int, default=1000)
 ap.add_argument('--seed', type=int, default=1)
+ap.add_argument('--copy-min-id', type=float, default=0.90,
+                help='projection identity for a gene to count as having a PT copy in the requant (01b/03/06)')
+ap.add_argument('--copy-min-cov', type=float, default=0.50, help='projection coverage for the same')
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 rng = np.random.default_rng(a.seed)
 
-T = {}
+T, RAW = {}, {}
 for s in a.tables:
     name, path = s.split('=', 1)
     d = pd.read_csv(path, sep='\t').set_index('gene_id')
     ok = (d.has_pt_window == 1) & d.kmer_div.notna() & d.log2fc_PP_BB.notna() \
          & (d.PP_mean_umis >= a.min_umis) & (d.BB_mean_umis >= a.min_umis)
     T[name] = d[ok].copy()
+    RAW[name] = d[d.log2fc_PP_BB.notna() & (d.PP_mean_umis >= a.min_umis) & (d.BB_mean_umis >= a.min_umis)].copy()
     print(f'{name}: {len(d)} genes, {ok.sum()} pass the filters')
 names = list(T)
 ref = names[0]
@@ -194,6 +198,63 @@ fig.tight_layout()
 for ext in ['png', 'pdf']:
     fig.savefig(f'{a.out}/count_bias.{ext}', dpi=150)
 
+# ---- split by whether the requant gave the gene a PT copy ----
+# The requant (b73xpt-ril-genotyping requant/01b, 03, 06) made a PT feature only for genes whose 3' window projected
+# with identity >= 0.90 and coverage >= 0.50. Genes below that were counted on the B73 model alone. no_pt_window:
+# no usable projection at all (not binnable by divergence; summarized over all of them, each table on its own genes).
+def copy_class(d):
+    has = (d.identity >= a.copy_min_id) & (d.query_coverage >= a.copy_min_cov)
+    return pd.Series(np.where(d.has_pt_window != 1, 'no_pt_window', np.where(has, 'pt_copy', 'no_pt_copy')),
+                     index=d.index)
+
+
+CC = ['pt_copy', 'no_pt_copy']
+crow = []
+for n, d in T.items():
+    d['copy'] = copy_class(d)
+    for c in CC:
+        for b in BINS + ['all']:
+            x = d[(d['copy'] == c) & ((d.bin == b) if b != 'all' else True)]
+            if not len(x):
+                continue
+            lo, hi = boot_median(x.log2fc_PP_BB)
+            ns, kl = int(x.sig.sum()), int((x.sig & (x.log2fc_PP_BB < 0)).sum())
+            crow.append(dict(count_table=n, copy=c, bin=b, n_genes=len(x), median_log2fc=x.log2fc_PP_BB.median(),
+                             ci_lo=lo, ci_hi=hi, share_pt_lower=np.mean(x.log2fc_PP_BB < 0), n_sig=ns,
+                             share_pt_lower_sig=kl / ns if ns else np.nan))
+    r = RAW[n]
+    x = r[copy_class(r) == 'no_pt_window']
+    if len(x):
+        q = bh(r.p_PP_BB.fillna(1)); sigx = pd.Series(q < a.fdr, index=r.index)[x.index]
+        lo, hi = boot_median(x.log2fc_PP_BB)
+        crow.append(dict(count_table=n, copy='no_pt_window', bin='all', n_genes=len(x),
+                         median_log2fc=x.log2fc_PP_BB.median(), ci_lo=lo, ci_hi=hi,
+                         share_pt_lower=np.mean(x.log2fc_PP_BB < 0), n_sig=int(sigx.sum()),
+                         share_pt_lower_sig=np.mean(x.log2fc_PP_BB[sigx] < 0) if sigx.any() else np.nan))
+CB = pd.DataFrame(crow)
+CB.to_csv(f'{a.out}/bias_by_copy.tsv', sep='\t', index=False, float_format='%.4g')
+fig, ax = plt.subplots(1, 3, figsize=(15, 4.5), gridspec_kw=dict(width_ratios=[3, 3, 1.4]))
+for k, c in enumerate(CC):
+    for i, n in enumerate(names):
+        b = CB[(CB.count_table == n) & (CB['copy'] == c)].set_index('bin').reindex(BINS)
+        ax[k].errorbar(xs + off[i], b.median_log2fc, yerr=err(b.median_log2fc, b.ci_lo, b.ci_hi), color=cols[i % 10],
+                       marker='o', capsize=3, label=n)
+    ng = CB[(CB['copy'] == c) & (CB.bin == 'all')].n_genes.max() if (CB['copy'] == c).any() else 0
+    ax[k].set_title(f'{"ABC"[k]}. {"PT copy in requant" if c == "pt_copy" else "No PT copy (identity < %.2f)" % a.copy_min_id}'
+                    f' ({0 if pd.isna(ng) else int(ng)} genes)', fontsize=10, loc='left')
+    ax[k].set_xticks(xs); ax[k].set_xticklabels(lab, fontsize=8); ax[k].axhline(0, color='0.6', lw=0.8, ls='--')
+    ax[k].set_ylabel('median log2(PT/PT / B73/B73)'); ax[k].set_xlabel("3' end divergence bin (kmer_div)")
+w = CB[CB['copy'] == 'no_pt_window'].set_index('count_table').reindex(names)
+ax[2].errorbar(np.arange(len(names)), w.median_log2fc, yerr=err(w.median_log2fc, w.ci_lo, w.ci_hi), fmt='o',
+               color='0.3', capsize=3)
+ax[2].set_xticks(np.arange(len(names))); ax[2].set_xticklabels(names, rotation=45, ha='right', fontsize=8)
+ax[2].axhline(0, color='0.6', lw=0.8, ls='--')
+ax[2].set_title('C. No PT window at all', fontsize=10, loc='left')
+ax[0].legend(fontsize=8, frameon=False)
+fig.tight_layout()
+for ext in ['png', 'pdf']:
+    fig.savefig(f'{a.out}/count_bias_by_copy.{ext}', dpi=150)
+
 # ---- report ----
 L = [f'count-bias comparison: {", ".join(names)} (reference: {ref}); '
      f'{"common genes" if not a.no_common else "each table on its own genes"}', '']
@@ -209,6 +270,12 @@ for n in names:
 for _, t in Tt[Tt.test.str.startswith('change')].iterrows():
     L.append(f'{t.count_table} - {ref}: median per-gene change {t.overall_median_log2fc:+.3f}; slope on kmer_div '
              f'{t.ols_slope:.3f} [{t.slope_ci_lo:.3f}, {t.slope_ci_hi:.3f}]')
+L += ['', f'By PT copy in the requant (identity >= {a.copy_min_id}, coverage >= {a.copy_min_cov}): '
+      'median log2fc_PP_BB [n genes] / PT-lower share of sig.']
+for n in names:
+    c = CB[(CB.count_table == n) & (CB.bin == 'all')].set_index('copy')
+    L.append(f'{n}: ' + '  '.join(f'{k} {c.median_log2fc[k]:+.3f} [{int(c.n_genes[k])}] / {c.share_pt_lower_sig[k]:.2f}'
+                                  for k in ['pt_copy', 'no_pt_copy', 'no_pt_window'] if k in c.index))
 L += ['', 'Reading: with no counting bias, panel A is flat near 0 and panel B near 0.5 in every bin. A bias that a '
       'recount removes shows as a falling line for the reference and a flat line for the recount, with panel C '
       'rising with divergence. Panel D should stay near 0 in every table.']
