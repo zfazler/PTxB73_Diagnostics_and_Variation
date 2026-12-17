@@ -5,7 +5,7 @@
 # ---------------------------------------------------------------------------------------------------------------------
 
 # conda env: the pt_kmer_check env has everything this needs (numpy/pandas/scipy/matplotlib/pysam)
-ENV=${ENV:-/usr/local/usrapps/maize/zglover/pt_kmer_check_env}
+ENV=${ENV:-/usr/local/usrapps/maize/zglover/pt_kmer_check}
 # scratch folder for intermediate files and results (tens of GB at most)
 WORK=${WORK:-/share/maize/zglover/count_bias}
 
