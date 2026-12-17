@@ -11,7 +11,7 @@
 # ---------------------------------------------------------------------------------------------------------------------
 # 03_classify.slurm -- assign reads to genes and classify them (classify_reads.py), PER_TASK libraries per task.
 # The array size is the number of tasks in $WORK/libraries.tsv; run_all.sh sets it. By hand:
-#   N=$(tail -n +2 $WORK/libraries.tsv | cut -f1 | sort -n | tail -1); sbatch --array=1-$N pt_kmer_check/03_classify.slurm
+#   N=$(tail -n +2 $WORK/libraries.tsv | cut -f1 | sort -n | tail -1); sbatch --array=1-$N pt_kmer_check/batch/03_classify.slurm
 # Finished libraries are skipped, so failed tasks can simply be resubmitted.
 # Date: 2026-12-17
 # ---------------------------------------------------------------------------------------------------------------------

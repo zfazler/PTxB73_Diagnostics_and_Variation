@@ -17,7 +17,7 @@ the PT/PT "neither" share rises with B73–HiLo divergence while the B73/B73 sha
 
 ## How it works
 
-1. **Reference k-mers** (`01_references.slurm`).
+1. **Reference k-mers** (`batch/01_references.slurm`).
    - KMC databases of every 31-mer in each parent's genome plus its spliced transcripts. Transcripts are included
      so that splice-junction reads aren't called "neither".
    - Per gene, the B73 3′ region (spliced and genomic) and the dkHMM 3′ window projected onto HiLo
@@ -25,19 +25,30 @@ the PT/PT "neither" share rises with B73–HiLo divergence while the B73/B73 sha
    - **No identity filter** on the projection, so divergent genes are kept.
    - **Divergence (`kmer_div`)**: the share of the B73 500-bp window's 31-mers missing from the PT window.
      0 means an identical 3′ end. `1 - projection identity` is also kept.
-2. **Read k-mers** (`02_read_kmers.slurm`).
+2. **Read k-mers** (`batch/02_read_kmers.slurm`).
    - All 31-mers in the clean per-library FASTQs that dkHMM used.
    - Only k-mers seen at least `MIN_COUNT` (2) times are kept, which drops one-off sequencing errors.
    - These are split into B73-only, PT-only and neither.
-3. **Classify reads** (`03_classify.slurm`, an array job).
+3. **Classify reads** (`batch/03_classify.slurm`, an array job).
    - Each read is cut at its poly-A tail, then assigned to a gene through a gene-specific k-mer index built from
      the B73 and PT windows. No alignment is used, so reads too divergent for STAR are still counted.
    - Reads are classified as `neither` (at least 5 neither k-mers), `pt`, `b73`, `mixed` or `shared`.
    - Counts are kept both as raw reads and deduplicated by UMI.
-4. **Merge and analyze** (`04_merge_analyze.slurm`).
+4. **Merge and analyze** (`batch/04_merge_analyze.slurm`).
    - Counts are summed per gene by the plant's dkHMM call at that gene (from `individual_call.tsv.gz`): PT/PT,
      B73/B73, het, or B73 check plant.
    - The analysis then runs on the summed table.
+
+## Folder layout
+
+| Path | What it is |
+|---|---|
+| `config.sh` | All paths and settings. The only file to edit. |
+| `00_setup_env.sh` | Builds the conda env (run once). |
+| `run_all.sh` | Submits the four batch jobs as a chain. |
+| `batch/` | The SLURM jobs, steps 01-04. |
+| `scripts/` | The Python code the jobs call. `analyze_pt_kmer_check.py` can also be run on its own. |
+| `logs/` | SLURM logs. |
 
 ## What you need to fill in
 
@@ -64,7 +75,7 @@ bash pt_kmer_check/run_all.sh                 # submits 01 -> 02 -> 03 (array) -
 MAX_READS=500000 bash pt_kmer_check/run_all.sh
 ```
 
-You can also submit the jobs one at a time: `sbatch pt_kmer_check/01_references.slurm`, and so on. Step 3 needs
+You can also submit the jobs one at a time: `sbatch pt_kmer_check/batch/01_references.slurm`, and so on. Step 3 needs
 `--array=1-N`; `run_all.sh` prints N. Each step skips outputs that already exist, so a failed step can simply be
 resubmitted. Logs go to `pt_kmer_check/logs/`.
 
@@ -107,21 +118,6 @@ The script reports:
 - Per-plant neither shares (panel D).
 - Spearman correlations, and a quasi-binomial GLM `neither ~ group × divergence`. The **key test** is the extra
   PT/PT slope.
-
-## Toy test
-
-```bash
-bash pt_kmer_check/tests/run_toy.sh /tmp/ptk_toy 0.5   # true PT parent differs from HiLo by 0.5 x divergence
-bash pt_kmer_check/tests/run_toy.sh /tmp/ptk_toy0 0    # HiLo is the parent
-```
-
-The toy test runs the whole chain without SLURM on 60 synthetic genes and 12 plants. It needs `kmc` and the Python
-packages on PATH.
-
-| Scenario | Neither share, `div0` → top bin | Key GLM test |
-|---|---|---|
-| Mismatch (0.5) | PT/PT 3.4% → 84%; B73/B73 2.3% → 2.0% | p = 3e-12 |
-| Null (0) | PT/PT 3.1% → 2.3%; B73/B73 flat | p = 0.87 |
 
 ## Caveats
 

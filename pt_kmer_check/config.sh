@@ -39,7 +39,7 @@ MAX_READS=${MAX_READS:-0}     # reads per library in step 3 (0 = all; e.g. 50000
 SCRIPTS=pt_kmer_check/scripts
 
 activate_env() {
-  [ "$ENV" = none ] && return 0          # ENV=none: use whatever is on PATH (toy test)
+  [ "$ENV" = none ] && return 0          # ENV=none: use whatever is on PATH
   module load conda 2>/dev/null || true
   source "$(conda info --base)/etc/profile.d/conda.sh"
   conda activate "$ENV"

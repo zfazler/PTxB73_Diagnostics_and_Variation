@@ -14,7 +14,7 @@
 #   2. prepare_references.py: B73 and PT transcript FASTAs, per-gene 3' windows (B73 + projected PT), divergence
 #   3. build_gene_index.py: k-mer -> gene index for assigning reads
 #   4. KMC 31-mer databases of each parent: genome + spliced transcripts ($WORK/kmc/B73, $WORK/kmc/PT)
-# Run from the repository root:  sbatch pt_kmer_check/01_references.slurm   (or bash pt_kmer_check/run_all.sh)
+# Run from the repository root:  sbatch pt_kmer_check/batch/01_references.slurm   (or bash pt_kmer_check/run_all.sh)
 # Date: 2026-12-17
 # ---------------------------------------------------------------------------------------------------------------------
 cd "${SLURM_SUBMIT_DIR:-.}"

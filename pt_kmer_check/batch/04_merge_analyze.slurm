@@ -13,7 +13,7 @@
 # Output to share back: $WORK/share_back/ (and share_back.tar.gz, a few MB):
 #   gene_summary.tsv.gz, unit_summary.tsv, library_summary.tsv, set_sizes.tsv,
 #   pt_kmer_check_{bins,tests}.tsv, pt_kmer_check.png/.pdf, pt_kmer_check_report.txt
-# Run from the repository root after 03:  sbatch pt_kmer_check/04_merge_analyze.slurm
+# Run from the repository root after 03:  sbatch pt_kmer_check/batch/04_merge_analyze.slurm
 # Date: 2026-12-17
 # ---------------------------------------------------------------------------------------------------------------------
 cd "${SLURM_SUBMIT_DIR:-.}"

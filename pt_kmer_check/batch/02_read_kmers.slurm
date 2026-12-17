@@ -16,7 +16,7 @@
 #   ptonly   solid read k-mers in PT HiLo and not in B73
 #   neither  solid read k-mers in neither parent
 # Each set is dumped and converted to a sorted .npy of canonical codes for step 3 ($WORK/sets/).
-# Run from the repository root after 01:  sbatch pt_kmer_check/02_read_kmers.slurm
+# Run from the repository root after 01:  sbatch pt_kmer_check/batch/02_read_kmers.slurm
 # Date: 2026-12-17
 # ---------------------------------------------------------------------------------------------------------------------
 cd "${SLURM_SUBMIT_DIR:-.}"
