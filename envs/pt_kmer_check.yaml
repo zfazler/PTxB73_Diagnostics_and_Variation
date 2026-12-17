@@ -1,0 +1,14 @@
+# Conda environment for pt_kmer_check (KMC + Python). Create on Hazel with pt_kmer_check/00_setup_env.sh.
+name: pt_kmer_check
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - kmc=3.2.4
+  - numpy
+  - pandas
+  - scipy
+  - statsmodels
+  - matplotlib
+  - pysam
