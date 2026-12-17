@@ -60,21 +60,9 @@ the PT/PT "neither" share rises with B73–HiLo divergence while the B73/B73 sha
 | `scripts/` | The Python code the jobs call. `analyze_pt_kmer_check.py` can also be run on its own. |
 | `logs/` | SLURM logs. |
 
-## What you need to fill in
-
-Everything is in **`config.sh`**. The defaults are the Hazel paths the genotyping and requant jobs already use.
-Check these before the first run:
-
-| Variable | Default | Check |
-|---|---|---|
-| `ENV` | `/usr/local/usrapps/maize/zglover/pt_kmer_check_env` | Where `00_setup_env.sh` should create the conda env. |
-| `WORK` | `/share/maize/zglover/pt_kmer_check` | A scratch folder with about 250 GB free. |
-| `AUDIT` | `$GENO/results/reference/projection_audit.tsv` | That it exists. It needs the columns `gene_id assembly contig start end strand identity query_coverage`. The contig names must match the HiLo FASTA headers. |
-| `EXPORT`, `SAMPLES` | `$GENO/results/export`, `$GENO/samples.tsv` | Point both to `results_expanded/`, `samples_expanded.tsv` to add Sergio's libraries. |
-| `B73_FA`, `B73_GFF`, `PT_FA`, `PT_GFF` | As in `requant/01` | That they're still there. |
-| `#SBATCH -A/-p/-q` | `maize_cpu / compute_partners / p_maize` | Edit the headers if the partner queue changed. |
-
 ## Running on Hazel
+
+Set the paths in `config.sh` first; it is the only file to edit.
 
 ```bash
 git clone https://github.com/zfazler/PTxB73_Diagnostics_and_Variation.git
@@ -97,9 +85,9 @@ Expected cost (estimates, not measured on Hazel):
 
 If step 3 runs out of memory, the "neither" set is large. Rerun step 2 with `MIN_COUNT=3`.
 
-## What to share back
+## Outputs
 
-`$WORK/share_back.tar.gz` (a few MB) contains:
+Step 04 writes these to `$WORK/share_back/` (also packed as `$WORK/share_back.tar.gz`):
 
 | File | Contents |
 |---|---|
