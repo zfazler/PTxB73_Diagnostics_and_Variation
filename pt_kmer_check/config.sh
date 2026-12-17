@@ -7,7 +7,7 @@
 
 # FILL IN: conda env made by 00_setup_env.sh (KMC 3.2.4 + numpy/pandas/scipy/statsmodels/matplotlib/pysam)
 ENV=${ENV:-/usr/local/usrapps/maize/zglover/pt_kmer_check_env}
-# FILL IN: scratch folder for all intermediate files (~60-80 GB at peak: KMC databases of two 2.2-Gb genomes)
+# FILL IN: scratch folder for all intermediate files (~250 GB at peak: KMC temp files for the reads reached 175 GB on the first run)
 WORK=${WORK:-/share/maize/zglover/pt_kmer_check}
 
 # dkHMM genotyping folder (b73xpt-ril-genotyping repo as checked out on Hazel)

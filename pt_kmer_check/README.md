@@ -58,7 +58,7 @@ Check these before the first run:
 | Variable | Default | Check |
 |---|---|---|
 | `ENV` | `/usr/local/usrapps/maize/zglover/pt_kmer_check_env` | Where `00_setup_env.sh` should create the conda env. |
-| `WORK` | `/share/maize/zglover/pt_kmer_check` | A scratch folder with about 80 GB free. |
+| `WORK` | `/share/maize/zglover/pt_kmer_check` | A scratch folder with about 250 GB free. |
 | `AUDIT` | `$GENO/results/reference/projection_audit.tsv` | That it exists. It needs the columns `gene_id assembly contig start end strand identity query_coverage`. The contig names must match the HiLo FASTA headers. |
 | `EXPORT`, `SAMPLES` | `$GENO/results/export`, `$GENO/samples.tsv` | Point both to `results_expanded/`, `samples_expanded.tsv` to add Sergio's libraries. |
 | `B73_FA`, `B73_GFF`, `PT_FA`, `PT_GFF` | As in `requant/01` | That they're still there. |
@@ -83,7 +83,7 @@ Expected cost (estimates, not measured on Hazel):
 - Step 1: 1–3 h. KMC runs over two 2.2-Gb genomes.
 - Step 2: about 1 h.
 - Step 3: tens of minutes per task.
-- Peak disk: roughly 60–80 GB in `$WORK`.
+- Peak disk: about 250 GB in `$WORK`. KMC temp files for the reads reached 175 GB on the first run.
 
 If step 3 runs out of memory, the "neither" set is large. Rerun step 2 with `MIN_COUNT=3`.
 

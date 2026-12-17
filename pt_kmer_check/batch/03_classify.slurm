@@ -4,7 +4,7 @@
 #SBATCH -p compute_partners
 #SBATCH -q p_maize
 #SBATCH -c 2
-#SBATCH --mem=24G
+#SBATCH --mem=48G
 #SBATCH -t 12:00:00
 #SBATCH -o pt_kmer_check/logs/%x_%A_%a.out
 #SBATCH -e pt_kmer_check/logs/%x_%A_%a.err

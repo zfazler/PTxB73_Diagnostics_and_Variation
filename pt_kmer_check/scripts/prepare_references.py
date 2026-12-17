@@ -77,6 +77,27 @@ def parse_gff(path):
     return t, {k: sorted(v) for k, v in exons.items()}
 
 
+def norm_name(x):
+    """chr01 / Chr1 / chr1 -> chr1 (case-insensitive, leading zeros of the number dropped)."""
+    return re.sub(r'^(chr)0*(\d+)$', r'\1\2', str(x), flags=re.I).lower()
+
+
+def match_seqids(t, fa, name):
+    """Renames GFF seqids that are missing from the FASTA when they match a FASTA name after norm_name
+    (the PT HiLo GFF says chr01, its FASTA chr1)."""
+    refs = set(fa.references)
+    by_norm = {norm_name(r): r for r in fa.references}
+    miss = ~t.seq.isin(refs)
+    if miss.any():
+        fixed = t.loc[miss, 'seq'].map(lambda x: by_norm.get(norm_name(x)))
+        n = int(fixed.notna().sum())
+        t.loc[fixed.dropna().index, 'seq'] = fixed.dropna()
+        if n:
+            ex = sorted(set(zip(t.loc[fixed.dropna().index, 'seq'], fixed.dropna())))[:2]
+            log(f'{name}: renamed GFF seqids of {n} transcripts to the FASTA names (e.g. -> {ex[0][0]})')
+    return t
+
+
 def fasta(path):
     if not os.path.exists(path + '.fai'):
         log(f'indexing {path}'); pysam.faidx(path)
@@ -100,6 +121,8 @@ fa_b, fa_p = fasta(a.b73_fa), fasta(a.pt_fa)
 tb, exb = parse_gff(a.b73_gff)
 tp, exp_ = parse_gff(a.pt_gff)
 log(f'B73: {tb.gene.nunique()} genes, {len(tb)} transcripts; PT: {tp.gene.nunique()} genes, {len(tp)} transcripts')
+tb = match_seqids(tb, fa_b, 'B73')
+tp = match_seqids(tp, fa_p, 'PT')
 for name, t, ex, fa in [('B73', tb, exb, fa_b), ('PT', tp, exp_, fa_p)]:
     refs = set(fa.references)
     miss = (~t.seq.isin(refs)).sum()
