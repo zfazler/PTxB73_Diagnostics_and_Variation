@@ -31,8 +31,8 @@ PT_GFF=${PT_GFF:-/rsstu/users/r/rrellan/sara/maizegdb/data/All_gene_model_GFF/Zm
 # Existing plant x gene UMI matrices (ML_export layout, plant_metadata.csv next to each) for the genotype split,
 # as NAME=path pairs separated by spaces. The first is the reference in the comparisons. Missing files are skipped.
 #   star_b73   original STARsolo run on B73 v5 alone (PTxB73xBRBseq results/ML_export)
-#   star_requant  the B73+PT requant export (whichever requant run was exported last into that clone)
-EXISTING=${EXISTING:-"star_b73=/rsstu/users/r/rrellan/CERCA-Cold/PTxB73xBRBseq/results/ML_export/plant_counts_raw_UMI.csv.gz star_requant=/share/maize/zglover/PTxB73xBRBseq_b73pt/results/ML_export/plant_counts_raw_UMI.csv.gz"}
+#   star_matched  B73+PT requant, matched-window run (requant/06), exported with requant/04 into its own clone
+EXISTING=${EXISTING:-"star_b73=/rsstu/users/r/rrellan/CERCA-Cold/PTxB73xBRBseq/results/ML_export/plant_counts_raw_UMI.csv.gz star_matched=/share/maize/zglover/PTxB73xBRBseq_matched/results/ML_export/plant_counts_raw_UMI.csv.gz"}
 
 # method parameters (defaults are what the README describes)
 K=${K:-31}                    # k-mer length
