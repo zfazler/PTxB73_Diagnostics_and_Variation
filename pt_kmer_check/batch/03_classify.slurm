@@ -22,4 +22,4 @@ activate_env
 task=${SLURM_ARRAY_TASK_ID:?run as an array job (or set SLURM_ARRAY_TASK_ID)}
 python $SCRIPTS/classify_reads.py --libraries "$WORK/libraries.tsv" --task "$task" \
   --index "$WORK/ref/gene_index.npz" --kmers "$WORK/sets" --out "$WORK/classified" \
-  --k "$K" --hp "$HP" --nmin "$NMIN" --polya "$POLYA" --max-reads "$MAX_READS"
+  --k "$K" --hp "$HP" --nmin "$NMIN" --min-mol "$MIN_MOL" --polya "$POLYA" --max-reads "$MAX_READS"

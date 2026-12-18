@@ -15,7 +15,7 @@ python $SCRIPTS/make_libraries.py "$EXPORT" "$SAMPLES" "$WORK" --per-task "$PER_
 N=$(tail -n +2 "$WORK/libraries.tsv" | cut -f1 | sort -n | tail -1)
 E="--export=ALL,ENV=$ENV,WORK=$WORK,EXPORT=$EXPORT,SAMPLES=$SAMPLES,AUDIT=$AUDIT,MAX_READS=$MAX_READS"
 j1=$(sbatch --parsable $E pt_kmer_check/batch/01_references.slurm)
-j2=$(sbatch --parsable $E --dependency=afterok:$j1 pt_kmer_check/batch/02_read_kmers.slurm)
+j2=$(sbatch --parsable $E --dependency=afterok:$j1 pt_kmer_check/batch/02_parent_kmers.slurm)
 j3=$(sbatch --parsable $E --dependency=afterok:$j2 --array=1-"$N" pt_kmer_check/batch/03_classify.slurm)
 j4=$(sbatch --parsable $E --dependency=afterok:$j3 pt_kmer_check/batch/04_merge_analyze.slurm)
 echo "submitted: 01 $j1 -> 02 $j2 -> 03 $j3 (array 1-$N) -> 04 $j4"

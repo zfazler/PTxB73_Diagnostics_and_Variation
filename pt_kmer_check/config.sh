@@ -7,7 +7,7 @@
 
 # FILL IN: conda env made by 00_setup_env.sh (KMC 3.2.4 + numpy/pandas/scipy/statsmodels/matplotlib/pysam)
 ENV=${ENV:-/usr/local/usrapps/maize/zglover/pt_kmer_check_env}
-# FILL IN: scratch folder for all intermediate files (~250 GB at peak: KMC temp files for the reads reached 175 GB on the first run)
+# FILL IN: scratch folder for all intermediate files (~60 GB at peak)
 WORK=${WORK:-/share/maize/zglover/pt_kmer_check}
 
 # dkHMM genotyping folder (b73xpt-ril-genotyping repo as checked out on Hazel)
@@ -28,7 +28,7 @@ PT_GFF=${PT_GFF:-/rsstu/users/r/rrellan/sara/maizegdb/data/All_gene_model_GFF/Zm
 
 # method parameters (defaults are what the README describes)
 K=${K:-31}                    # k-mer length
-MIN_COUNT=${MIN_COUNT:-2}     # a read k-mer must be seen >= this many times across all libraries to count ("solid")
+MIN_MOL=${MIN_MOL:-2}         # a neither k-mer counts only if >= this many molecules (gene x UMI) of the library carry it
 NMIN=${NMIN:-5}               # neither k-mers needed to call a read "neither"
 HP=${HP:-10}                  # drop k-mers holding a homopolymer run this long (poly-A)
 POLYA=${POLYA:-8}             # cut reads at their first run of this many A (poly-A tail)

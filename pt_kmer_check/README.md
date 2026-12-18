@@ -35,14 +35,20 @@ the PT/PT "neither" share rises with B73–HiLo divergence while the B73/B73 sha
    - **No identity filter** on the projection, so divergent genes are kept.
    - **Divergence (`kmer_div`)**: the share of the B73 500-bp window's 31-mers missing from the PT window.
      0 means an identical 3′ end. `1 - projection identity` is also kept.
-2. **Read k-mers** (`batch/02_read_kmers.slurm`).
-   - All 31-mers in the clean per-library FASTQs that dkHMM used.
-   - Only k-mers seen at least `MIN_COUNT` (2) times are kept, which drops one-off sequencing errors.
-   - These are split into B73-only, PT-only and neither.
+2. **Parent k-mer sets** (`batch/02_parent_kmers.slurm`).
+   - Each parent's KMC database is dumped and stored as a sorted array: about 0.8 billion 31-mers, roughly 6.6 GB
+     each.
 3. **Classify reads** (`batch/03_classify.slurm`, an array job).
    - Each read is cut at its poly-A tail, then assigned to a gene through a gene-specific k-mer index built from
      the B73 and PT windows. No alignment is used, so reads too divergent for STAR are still counted.
-   - Reads are classified as `neither` (at least 5 neither k-mers), `pt`, `b73`, `mixed` or `shared`.
+   - Each read k-mer is looked up in both parents: B73-only, PT-only, both, or neither.
+   - **Error filter.** One sequencing error makes up to 31 "neither" k-mers, and at this sequencing depth the same
+     error recurs many times across the data set. A neither k-mer therefore counts only if at least `MIN_MOL` (2)
+     distinct molecules (gene × UMI) in the same library carry it. A real difference from both references is on
+     every molecule of that allele, while a random error is on one molecule. PCR duplicates share a UMI, so they
+     can't support each other.
+   - Reads are classified as `neither` (at least 5 supported neither k-mers), `pt`, `b73`, `mixed` or `shared`.
+     `neither_any` gives the unfiltered count alongside.
    - Counts are kept both as raw reads and deduplicated by UMI.
 4. **Merge and analyze** (`batch/04_merge_analyze.slurm`).
    - Counts are summed per gene by the plant's dkHMM call at that gene (from `individual_call.tsv.gz`): PT/PT,
@@ -78,12 +84,10 @@ You can also submit the jobs one at a time: `sbatch pt_kmer_check/batch/01_refer
 resubmitted. Logs go to `pt_kmer_check/logs/`.
 
 Expected cost (estimates, not measured on Hazel):
-- Step 1: 1–3 h. KMC runs over two 2.2-Gb genomes.
-- Step 2: about 1 h.
-- Step 3: tens of minutes per task.
-- Peak disk: about 250 GB in `$WORK`. KMC temp files for the reads reached 175 GB on the first run.
-
-If step 3 runs out of memory, the "neither" set is large. Rerun step 2 with `MIN_COUNT=3`.
+- Step 1: under 10 minutes on Hazel.
+- Step 2: under 1 h. It writes a temporary 30 GB text dump per parent.
+- Step 3: each task holds both parent sets in memory (about 15 GB) and requests 48 GB.
+- Peak disk: about 60 GB in `$WORK`.
 
 ## Outputs
 
@@ -94,7 +98,6 @@ Step 04 writes these to `$WORK/share_back/` (also packed as `$WORK/share_back.ta
 | `gene_summary.tsv.gz` | **The main table.** One row per gene: divergence (`kmer_div`, `identity`, `div_bin`); then for each group (`PP` = PT/PT, `BB` = B73/B73, `ctrl` = B73 checks, `het`): `n_units`, `n_units_neither`, `reads_*` and `umis_*` by class (`shared b73 pt mixed neither neither_any total`), and `kmers_*`. |
 | `unit_summary.tsv` | UMIs by class per plant, genotype group and divergence bin. Shows whether some lines' PT segments differ more from HiLo than others, which would point to residual heterozygosity in the PT parent. |
 | `library_summary.tsv` | Read accounting per library: reads, reads assigned to genes, and ambiguous reads. |
-| `set_sizes.tsv` | Sizes of the read k-mer sets. |
 | `pt_kmer_check.png/.pdf`, `_bins.tsv`, `_tests.tsv`, `_report.txt` | The analysis below. |
 
 ## Analysis
