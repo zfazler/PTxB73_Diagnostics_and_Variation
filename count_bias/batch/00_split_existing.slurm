@@ -26,9 +26,10 @@ WD=$(windows_dir)
 mkdir -p "$WORK/split" "$WORK/results/existing"
 tabs=()
 for nv in $EXISTING; do
-  name=${nv%%=*}; f=${nv#*=}
+  name=${nv%%=*}; f=${nv#*=}; md=()
+  case "$f" in *::*) md=(--metadata "${f#*::}"); f=${f%%::*} ;; esac
   [ -s "$f" ] || { echo "skipping $name: $f not found"; continue; }
-  python $SCRIPTS/genotype_split.py --counts "$f" --export "$EXPORT" \
+  python $SCRIPTS/genotype_split.py --counts "$f" --export "$EXPORT" "${md[@]}" \
     --windows "$WD/gene_windows.tsv" --norm "$NORM" --name "$name" --out "$WORK/split/$name.genes.tsv.gz"
   tabs+=("$name=$WORK/split/$name.genes.tsv.gz")
 done
