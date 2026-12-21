@@ -91,7 +91,7 @@ Expected cost (estimates, not measured on Hazel):
 
 ## Outputs
 
-Step 04 writes these to `$WORK/share_back/` (also packed as `$WORK/share_back.tar.gz`):
+Step 04 writes these to `$WORK/results/` (also packed as `$WORK/results.tar.gz`):
 
 | File | Contents |
 |---|---|

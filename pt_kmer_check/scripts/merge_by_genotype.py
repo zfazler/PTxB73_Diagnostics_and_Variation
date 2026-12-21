@@ -14,7 +14,7 @@ Outputs (OUT_DIR):
                         <group>_n_units, <group>_n_units_neither (units with >= 1 neither UMI), and the summed
                         reads_*, umis_*, kmers_* columns. This is the small table to share back.
   unit_summary.tsv      per unit x group x divergence bin: UMIs by class (to see whether some lines' PT segments
-                        differ from HiLo more than others, i.e. a heterogeneous PT donor).
+                        differ from HiLo more than others, e.g. residual heterozygosity in the PT parent).
   library_summary.tsv   the per-library read accounting from step 3, concatenated.
 Run   : python merge_by_genotype.py --libraries libraries.tsv --classified DIR --export EXPORT_DIR
                                     --windows gene_windows.tsv --out DIR

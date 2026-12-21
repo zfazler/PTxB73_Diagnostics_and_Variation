@@ -1,13 +1,13 @@
 # ---------------------------------------------------------------------------------------------------------------------
 # config.sh -- paths for the PT parent vs HiLo k-mer check. Sourced by every job; run jobs from the repository root.
-# Lines marked FILL IN must be checked before the first run. The rest are the paths the genotyping and requant jobs
+# Lines marked SET should be checked before the first run. The rest are the paths the genotyping and requant jobs
 # already use on Hazel (b73xpt-ril-genotyping config.yaml and requant/01_build_b73pt_reference.slurm).
 # Any variable can be overridden from the environment, e.g.  WORK=/share/... bash pt_kmer_check/run_all.sh
 # ---------------------------------------------------------------------------------------------------------------------
 
-# FILL IN: conda env made by 00_setup_env.sh (KMC 3.2.4 + numpy/pandas/scipy/statsmodels/matplotlib/pysam)
+# SET: conda env made by 00_setup_env.sh (KMC 3.2.4 + numpy/pandas/scipy/statsmodels/matplotlib/pysam)
 ENV=${ENV:-/usr/local/usrapps/maize/zglover/pt_kmer_check_env}
-# FILL IN: scratch folder for all intermediate files (~60 GB at peak)
+# SET: scratch folder for all intermediate files (~60 GB at peak)
 WORK=${WORK:-/share/maize/zglover/pt_kmer_check}
 
 # dkHMM genotyping folder (b73xpt-ril-genotyping repo as checked out on Hazel)
@@ -16,7 +16,7 @@ GENO=${GENO:-/rsstu/users/r/rrellan/CERCA-Cold/ril_genotyping_dkhmm/b73_x_pt}
 # SAMPLES=$GENO/samples_expanded.tsv to add Sergio's 149 libraries.
 EXPORT=${EXPORT:-$GENO/results/export}
 SAMPLES=${SAMPLES:-$GENO/samples.tsv}
-# FILL IN (check it exists): dkHMM per-gene projection of the B73 3' windows onto PT HiLo
+# SET (check it exists): dkHMM per-gene projection of the B73 3' windows onto PT HiLo
 AUDIT=${AUDIT:-$GENO/results/reference/projection_audit.tsv}
 
 # references (same files as dkHMM and requant/01)

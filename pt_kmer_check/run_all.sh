@@ -19,4 +19,4 @@ j2=$(sbatch --parsable $E --dependency=afterok:$j1 pt_kmer_check/batch/02_parent
 j3=$(sbatch --parsable $E --dependency=afterok:$j2 --array=1-"$N" pt_kmer_check/batch/03_classify.slurm)
 j4=$(sbatch --parsable $E --dependency=afterok:$j3 pt_kmer_check/batch/04_merge_analyze.slurm)
 echo "submitted: 01 $j1 -> 02 $j2 -> 03 $j3 (array 1-$N) -> 04 $j4"
-echo "logs: pt_kmer_check/logs/   final output: $WORK/share_back.tar.gz"
+echo "logs: pt_kmer_check/logs/   final output: $WORK/results/ (and results.tar.gz)"

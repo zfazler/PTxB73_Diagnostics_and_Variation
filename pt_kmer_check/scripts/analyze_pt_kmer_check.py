@@ -165,7 +165,7 @@ if units is not None and len(units):
             D.plot([i - 0.25, i + 0.25], [v.median()] * 2, color='k')
     D.set_xticks(range(len(ub)), ub); D.set_xlabel('divergence bin (merge step: div0, quartiles of kmer_div > 0)')
     D.set_ylabel('neither share per plant, PT/PT genes (%)')
-    D.set_title('D. Plants (>= 200 UMIs per bin): one PT donor or several?', loc='left', fontsize=10)
+    D.set_title('D. Plants (>= 200 UMIs per bin): PT/PT neither share per plant', loc='left', fontsize=10)
 else:
     D.axis('off'); D.text(0.5, 0.5, 'unit_summary.tsv not given', ha='center')
 for axx in ax.flat:
@@ -198,7 +198,7 @@ lines = [
     '    parent differs from HiLo most where B73 and HiLo differ most. A HiLo-based reference cannot fully fix the',
     '    bias; use allele-agnostic counting or a reference built from the PT parent\'s own reads.',
     '  * Both groups rising together: a shared technical cause (low-complexity 3\' ends, paralog assignment), not',
-    '    the PT parent. Panel D: a few plants far above the rest point to a heterogeneous PT donor (landrace).',
+    '    the PT parent. Panel D: a few plants far above the rest point to residual heterozygosity in the PT parent.',
     '  * Panel B: a large B73-only share in PT/PT plants means genotype calls or gene assignment are off there.',
 ]
 if len(key):
