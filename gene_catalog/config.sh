@@ -41,6 +41,7 @@ COV_ABSENT=${COV_ABSENT:-0.30}   # no hit anywhere in the other genome covering 
 SYN_DIST=${SYN_DIST:-1000000}    # a hit is syntenic if within this many bp of the WGA-projected position
 MIN_BLOCK=${MIN_BLOCK:-5000}     # whole-genome alignment blocks used as anchors (bp, primary, mapq >= 5)
 GAP_N=${GAP_N:-100}              # N run length counted as an assembly gap
+WGA_CHUNK=${WGA_CHUNK:-1000000}  # PT chromosomes are aligned in pieces of this size (memory)
 
 SCRIPTS=gene_catalog/scripts
 PTK_SCRIPTS=pt_kmer_check/scripts

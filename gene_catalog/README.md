@@ -35,7 +35,8 @@ unrelated sequence).
    flagged `canonical_transcript=1`, else the longest CDS. Its spliced coding sequence is used for both genomes,
    because the PT annotation has no UTRs. N runs of ≥ 100 bp are recorded as assembly gaps.
 2. **Whole-genome alignment** (`02_wga`, array of 10). Each PT chromosome is aligned to the same B73 chromosome with
-   minimap2 `-x asm10 -c --eqx` (primary alignments only). Primary blocks of ≥ 5 kb with MAPQ ≥ 5 are the anchors.
+   minimap2 `-x asm10 -c --eqx` (primary alignments only). The PT chromosome is aligned in 1 Mb pieces, which keeps
+   memory low, and the coordinates are put back on the chromosome. Primary blocks of ≥ 5 kb with MAPQ ≥ 5 are the anchors.
    A gene's position in the other genome is its coordinates mapped base by base through the block's alignment.
    Between blocks, it is the stretch between the anchors flanking the gene. Inverted blocks ≥ 50 kb are also listed.
 3. **Gene-to-genome mapping** (`03_gene_map`). Each gene's coding sequence is spliced-aligned to the whole other
@@ -83,7 +84,7 @@ Each step skips outputs that already exist, so a failed step can be resubmitted 
 
 Expected cost (estimates, not yet measured on Hazel):
 - Step 01: under an hour.
-- Step 02: a few hours per chromosome, 16 cores.
+- Step 02: under an hour per chromosome, 16 cores, 48 GB.
 - Step 03: about an hour.
 - Step 04: under an hour.
 - Disk: about 15 GB, mostly the per-chromosome FASTAs and alignments.
