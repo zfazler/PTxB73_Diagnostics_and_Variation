@@ -25,6 +25,32 @@ the PT/PT "neither" share rises with B73–HiLo divergence while the B73/B73 sha
 | PT/PT rises with divergence and B73/B73 stays flat | Unexpected, given the shared individual. PT sequence in the RILs differs from HiLo where B73 and HiLo differ most. Check for HiLo assembly errors at those genes and for residual heterozygosity in the PT parent. |
 | Both groups rise | A shared technical cause, not the PT parent. |
 
+## Results (run of 18 Dec 2026)
+
+**The PT HiLo assembly matches the RILs' PT parent. The PT-lower bias is not a PT reference problem.**
+
+![PT parent vs PT HiLo k-mer check](results/pt_kmer_check.png)
+
+The analysis covers 16,087 genes that have a PT window and at least 20 UMIs in both PT/PT and B73/B73 plants.
+
+- **No difference between genotypes.** In every divergence bin (panel A), PT/PT plants have the same share of
+  UMIs matching neither genome as B73/B73 plants and the 26 B73 check plants. In the most divergent fifth of genes
+  it is 10.7% in PT/PT and 10.8% in B73/B73; the difference has a 95% CI of −1.1 to +0.7 percentage points.
+- **No rise with divergence.** The extra PT/PT slope with divergence (quasi-binomial GLM) is 0.026 log-odds per SD,
+  p = 0.06. The per-gene PT/PT − B73/B73 difference doesn't correlate with divergence (Spearman ρ = −0.001; panel C).
+- **No unusual plants.** Per plant, PT/PT minus B73/B73 has a median of −0.6 points, and no line stands out
+  (panel D).
+- **Genotype calls agree with the reads.** In PT/PT plants, reads carrying parent-specific k-mers are
+  overwhelmingly PT; B73-only reads are only 2–4% (panel B).
+- **The ~10% background is the same in all three groups,** so it is technical, not PT-specific. It is
+  concentrated in a few genes: the top 1% of genes hold 71% of all "neither" UMIs, and the per-gene median is about
+  2%.
+- **The identical-3′-end bin (`div0`) is thin.** Only 30 of its 2,922 genes reach 20 UMIs in both groups, so that
+  point in panel A is noisy.
+
+All output files are in [`results/`](results/): the per-gene table `gene_summary.tsv.gz`, per-plant and
+per-library summaries, the bins and tests tables, the report, and the figure as PNG and PDF.
+
 ## How it works
 
 1. **Reference k-mers** (`batch/01_references.slurm`).

@@ -1,0 +1,27 @@
+PT parent vs PT HiLo k-mer check
+genes in table 33,635; analysed 16,087 (PT window, >= 20 UMIs in both PP and BB); divergence = kmer_div
+
+Neither share of UMIs, lowest vs highest divergence bin:
+  PT/PT    6.46% (div0) -> 10.66% (Q5)
+  B73/B73  8.20% (div0) -> 10.82% (Q5)
+  excess   -1.74 -> -0.17 percentage points (95% CI in top bin -1.08 to 0.70)
+
+  key GLM test (extra PT/PT slope per SD divergence): 0.026 log-odds, p = 0.0636
+                                                       test  n_genes   estimate      p_value
+                   Spearman: PP neither share vs divergence    16087   0.015089 5.564289e-02
+                   Spearman: BB neither share vs divergence    16087   0.016027 4.208123e-02
+                     Spearman: excess PP - BB vs divergence    16087  -0.001018 8.973084e-01
+GLM (quasi-binomial): PP vs BB at mean divergence, log-odds    16087  -0.045959 5.507659e-04
+                  GLM: BB slope per SD divergence, log-odds    16087  -0.042670 2.175953e-12
+       GLM: extra PP slope per SD divergence (the key test)    16087   0.026438 6.364699e-02
+                         GLM dispersion (Pearson chi2 / df)    16087 855.334425          NaN
+
+How to read it:
+  * PT/PT neither share flat and close to B73/B73 in every bin: the RILs' PT parent matches HiLo at these
+    genes; the PT-lower bias is not a wrong PT reference. Look at mapping/counting (genotype-split counts).
+  * PT/PT neither share rising with divergence, B73/B73 flat (positive excess slope, key GLM test): the PT
+    parent differs from HiLo most where B73 and HiLo differ most. A HiLo-based reference cannot fully fix the
+    bias; use allele-agnostic counting or a reference built from the PT parent's own reads.
+  * Both groups rising together: a shared technical cause (low-complexity 3' ends, paralog assignment), not
+    the PT parent. Panel D: a few plants far above the rest point to a heterogeneous PT donor (landrace).
+  * Panel B: a large B73-only share in PT/PT plants means genotype calls or gene assignment are off there.

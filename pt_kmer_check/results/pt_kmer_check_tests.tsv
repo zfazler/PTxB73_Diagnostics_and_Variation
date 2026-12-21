@@ -1,0 +1,8 @@
+test	n_genes	estimate	p_value
+Spearman: PP neither share vs divergence	16087	0.01509	0.05564
+Spearman: BB neither share vs divergence	16087	0.01603	0.04208
+Spearman: excess PP - BB vs divergence	16087	-0.001018	0.8973
+GLM (quasi-binomial): PP vs BB at mean divergence, log-odds	16087	-0.04596	0.0005508
+GLM: BB slope per SD divergence, log-odds	16087	-0.04267	2.176e-12
+GLM: extra PP slope per SD divergence (the key test)	16087	0.02644	0.06365
+GLM dispersion (Pearson chi2 / df)	16087	855.3	
