@@ -11,3 +11,5 @@ count_bias/logs/*
 share_back/
 eqtl_kmer/logs/*
 !eqtl_kmer/logs/.gitkeep
+gene_catalog/logs/*
+!gene_catalog/logs/.gitkeep
