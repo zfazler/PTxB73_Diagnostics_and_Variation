@@ -9,3 +9,5 @@ count_bias/logs/*
 *.kmc_pre
 *.kmc_suf
 share_back/
+eqtl_kmer/logs/*
+!eqtl_kmer/logs/.gitkeep

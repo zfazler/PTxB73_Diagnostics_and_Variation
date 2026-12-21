@@ -10,4 +10,5 @@ requant runs) and [PTxB73xBRBseq](https://github.com/zfazler/PTxB73xBRBseq) (BRB
 |---|---|
 | [`pt_kmer_check/`](pt_kmer_check/README.md) | Does the RILs' PT parent match the PT HiLo assembly? Reads matching neither parent, by divergence, in PT/PT vs B73/B73 regions. |
 | [`count_bias/`](count_bias/README.md) | Is the PT-lower cis bias in the counts? Genotype-split expression (PT/PT vs B73/B73 plants per gene) by divergence, and allele-agnostic counts from k-mers shared by both alleles. |
+| [`eqtl_kmer/`](eqtl_kmer/README.md) | The cis/trans eQTL rerun on the allele-agnostic (shared k-mer) counts, side by side with the B73-only STARsolo counts on the same plants and scan. |
 | `envs/` | Conda environment files. |
