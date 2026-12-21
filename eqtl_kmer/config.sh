@@ -37,10 +37,12 @@ STAR_COUNTS=${STAR_COUNTS:-/share/maize/zglover/PTxB73xBRBseq_b73only/data/proce
 SCAN_COMMIT=${SCAN_COMMIT:-9fac5cc1e6f01647250e8ff77fc6ab107b465f80}
 SCAN_SCRIPT=${SCAN_SCRIPT:-$EQ_WORK/PTxB73xBRBseq/scripts/08b_eqtl_scan.py}
 
-# optional, for the comparison: the original eQTL output (cis_eqtl.tsv, trans_eqtl.tsv, hotspots.tsv) and the
-# original M5-adjusted matrix (to check that this Python normalization reproduces the R one). Missing = skipped.
-ORIG_EQTL=${ORIG_EQTL:-/rsstu/users/r/rrellan/CERCA-Cold/PTxB73xBRBseq/results/eQTL_M5}
-ORIG_ML=${ORIG_ML:-/rsstu/users/r/rrellan/CERCA-Cold/PTxB73xBRBseq/results/ML_export}
+# optional, for the comparison (missing paths are skipped):
+#   ORIG_ML     an M5-adjusted matrix from the original R export, to check this Python normalization against star_b73
+#   EXTRA_EQTL  earlier eQTL outputs (08b folders) shown next to the two runs, as NAME=dir pairs:
+#               star_aug / star_matched = the B73+PT requant scans (augmented GTF, matched windows)
+ORIG_ML=${ORIG_ML:-/rsstu/users/r/rrellan/CERCA-Cold/ptxb73_anthocyanin/data/raw/expression}
+EXTRA_EQTL=${EXTRA_EQTL:-"star_aug=/share/maize/zglover/PTxB73xBRBseq_b73pt_aug/results/eqtl star_matched=/share/maize/zglover/PTxB73xBRBseq_b73pt_matched/results/eqtl"}
 
 # settings (defaults = the original eQTL)
 FDR=${FDR:-0.05}

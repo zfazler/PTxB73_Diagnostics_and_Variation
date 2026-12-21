@@ -61,8 +61,9 @@ run in reverse, so they are never mixed. `line_corrected` holds the true line, i
 | `low_expression` | It has shared k-mers, but the shared counts fail the expression filter. |
 | `no_kmers` | No B73 k-mers are left: all of them are shared with another gene. |
 
-The original eQTL output is added as a third run when `ORIG_EQTL` exists. It is a check that the Python
-processing reproduces the original scan.
+Earlier scans listed in `EXTRA_EQTL` (by default the two B73 + PT requant scans, augmented GTF and matched windows)
+are shown next to the two runs, on whichever of the common genes they tested. Their plants and processing may differ
+slightly, so they are context rather than a controlled comparison.
 
 ## Folder layout
 

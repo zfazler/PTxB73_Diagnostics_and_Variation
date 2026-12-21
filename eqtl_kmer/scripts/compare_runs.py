@@ -2,7 +2,8 @@
 compare_runs.py
 ---------------
 Compares eQTL scans (08b_eqtl_scan.py output folders) run on different count matrices: the B73-only STARsolo counts
-(reference) and the allele-agnostic shared k-mer counts, optionally with the original eQTL output as a third run.
+(reference) and the allele-agnostic shared k-mer counts, optionally with earlier eQTL outputs as extra runs (e.g. the
+B73+PT requant scans). Extra runs are summarized on whichever of the common genes they tested.
 
 Question: does the PT-lower cis bias, which rose with B73-PT 3' divergence in the earlier scans, go away with the
 shared k-mer counts, and what happens to the cis-eGenes, trans peaks and hotspots?
@@ -24,7 +25,7 @@ only the reference, only the k-mer run, by bin.
 Trans (trans_compared.tsv, hotspots_compared.tsv): significant peaks and hotspots per run, on all genes and on the
 common genes only.
 Output: eqtl_compare.png/.pdf, comparison_report.txt and the tables above in --out.
-Run   : python compare_runs.py star_b73=DIR kmer_shared=DIR [orig=DIR] --windows gene_windows.tsv
+Run   : python compare_runs.py star_b73=DIR kmer_shared=DIR [other=DIR ...] --windows gene_windows.tsv
                                --gene-info gene_info.tsv --kmer-filter DIR/gene_filter.tsv --out DIR
                                [--ref star_b73] [--new kmer_shared] [--nbins 5] [--fdr 0.05]
 Date: 2026-12-21
@@ -120,7 +121,7 @@ for r_, x in A.iterrows():
 say(f'  genes tested only in {a.new}: {len(gained)}')
 
 # ---------------------------------------------------------------- common genes, divergence bins
-common = sorted(set.intersection(*(set(R[n]['cis'].index) for n in names)))
+common = sorted(set(R[a.ref]['cis'].index) & set(R[a.new]['cis'].index))   # other runs: whichever of these they tested
 kd = w.kmer_div.reindex(common)
 common = [g for g in common if pd.notna(kd[g])]
 kd = kd.reindex(common)
@@ -129,12 +130,14 @@ edges = np.unique(np.quantile(pos, np.linspace(0, 1, a.nbins + 1)))
 BINS = ['div0'] + [f'Q{i + 1}' for i in range(len(edges) - 1)]
 lab = pd.Series('div0', index=kd.index, dtype=object)
 lab[kd > 0] = [f'Q{i + 1}' for i in np.clip(np.searchsorted(edges, kd[kd > 0], side='left') - 1, 0, len(edges) - 2)]
-say(f'\ncommon genes (tested in {", ".join(names)}, with a PT window): {len(common)}; bins: ' +
+say(f'\ncommon genes (tested in {a.ref} and {a.new}, with a PT window): {len(common)}; bins: ' +
     ', '.join(f'{b} {int((lab == b).sum())}' for b in BINS))
 
 rows, tests = [], []
 for n in names:
-    c = R[n]['cis'].loc[common].assign(bin=lab, kmer_div=kd)
+    c = R[n]['cis'].reindex(common).assign(bin=lab, kmer_div=kd)
+    c = c[c.effect_per_PT_allele.notna()]
+    c['cis_egene'] = c.cis_egene.astype(bool); c['pt_lower'] = c.pt_lower.astype(bool)
     for b in BINS + ['all']:
         x = c if b == 'all' else c[c.bin == b]
         e = x[x.cis_egene]; k = int(e.pt_lower.sum()); lo, hi = wilson(k, len(e))
@@ -180,8 +183,8 @@ for n in names:
 # ---------------------------------------------------------------- agreement per gene
 G = pd.DataFrame({'kmer_div': kd, 'bin': lab, 'shared_frac': gi.shared_frac.reindex(common)})
 for n in names:
-    c = R[n]['cis'].loc[common]
-    G[f'effect_{n}'] = c.effect_per_PT_allele; G[f'q_{n}'] = c.q; G[f'egene_{n}'] = c.cis_egene
+    c = R[n]['cis'].reindex(common)
+    G[f'effect_{n}'] = c.effect_per_PT_allele; G[f'q_{n}'] = c.q; G[f'egene_{n}'] = c.cis_egene.fillna(False).astype(bool)
 G.reset_index().to_csv(f'{a.out}/cis_genes_compared.tsv.gz', sep='\t', index=False, float_format='%.4g',
                        compression='gzip')
 er, en = f'egene_{a.ref}', f'egene_{a.new}'
@@ -204,8 +207,8 @@ say(f'cis-eGene calls: both {int((cls == "both").sum())}, only {a.ref} {len(lost
     f'({(gain[f"effect_{a.new}"] < 0).mean():.1%} PT-lower)')
 for n in names:
     if n not in (a.ref, a.new):
-        r2 = np.corrcoef(G[f'effect_{n}'], G[f'effect_{a.ref}'])[0, 1]
-        say(f'{n} vs {a.ref}: per-gene cis effect r {r2:.3f} (checks the Python reproduction of the original run)')
+        r2 = G[f'effect_{n}'].corr(G[f'effect_{a.ref}'])
+        say(f'{n} vs {a.ref}: per-gene cis effect r {r2:.3f} on {G[f"effect_{n}"].notna().sum()} common genes')
 
 # ---------------------------------------------------------------- trans and hotspots
 trows, hrows = [], []

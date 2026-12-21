@@ -30,5 +30,5 @@ chk "gene_info.tsv    " "$CB_WORK/results/gene_info.tsv"
 chk "gene_windows.tsv " "$(windows_dir)/gene_windows.tsv"
 chk "star_b73 counts  " "$STAR_COUNTS"
 echo "optional (comparison only):"
-chk "original eQTL    " "$ORIG_EQTL/cis_eqtl.tsv"
-chk "original M5 expr " "$ORIG_ML/plant_log2CPM_M5_adjusted.csv.gz"
+for nv in $EXTRA_EQTL; do chk "eQTL ${nv%%=*}" "${nv#*=}/cis_eqtl.tsv"; done
+chk "original M5 expr" "$ORIG_ML/plant_log2CPM_M5_adjusted.csv.gz"

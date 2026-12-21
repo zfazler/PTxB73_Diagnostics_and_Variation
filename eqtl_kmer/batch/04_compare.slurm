@@ -9,7 +9,7 @@
 #SBATCH -o eqtl_kmer/logs/%x_%j.out
 #SBATCH -e eqtl_kmer/logs/%x_%j.err
 # ---------------------------------------------------------------------------------------------------------------------
-# 04_compare.slurm -- compares the scans: star_b73 (reference), kmer_shared and, when present, the original eQTL.
+# 04_compare.slurm -- compares the scans: star_b73 (reference), kmer_shared and the EXTRA_EQTL scans that exist.
 # Output: $EQ_WORK/results/ (comparison_report.txt, eqtl_compare.png/.pdf, tables, each run's summary and build report)
 #         and $EQ_WORK/results.tar.gz (everything small, for copying off Hazel)
 # Date: 2026-12-21
@@ -20,7 +20,7 @@ set -euo pipefail
 activate_env
 S=$EQ_WORK/scans; O=$EQ_WORK/results; mkdir -p "$O"
 runs=(star_b73="$S/star_b73" kmer_shared="$S/kmer_shared")
-[ -s "$ORIG_EQTL/cis_eqtl.tsv" ] && runs+=(orig="$ORIG_EQTL")
+for nv in $EXTRA_EQTL; do [ -s "${nv#*=}/cis_eqtl.tsv" ] && runs+=("$nv"); done
 python $EQ_SCRIPTS/compare_runs.py "${runs[@]}" --windows "$(windows_dir)/gene_windows.tsv" \
   --gene-info "$CB_WORK/results/gene_info.tsv" --kmer-filter "$EQ_WORK/inputs/kmer_shared/gene_filter.tsv" \
   --markers "$EQ_WORK/inputs/star_b73/markers.tsv" --nbins "$NBINS" --fdr "$FDR" --out "$O"
