@@ -16,6 +16,7 @@ activate_env
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4} OPENBLAS_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4} MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 python $EM_SCRIPTS/compare_physical.py --map-scan "$EM_WORK/results/$RUN" --mb-scan "$EQ_WORK/scans/$RUN" --map "$MAP" \
   --out "$EM_WORK/results"
-tar -czf "$EM_WORK/eqtl_map_results.tar.gz" -C "$EM_WORK" results
+# the full scan matrices (scan_*.npy, about 90 MB each) stay in $EM_WORK; step 02 rebuilds them
+tar -czf "$EM_WORK/eqtl_map_results.tar.gz" -C "$EM_WORK" --exclude='*.npy' results
 echo "packed $EM_WORK/eqtl_map_results.tar.gz"
 echo "done $(date)"
