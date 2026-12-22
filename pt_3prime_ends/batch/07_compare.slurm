@@ -10,7 +10,8 @@
 #SBATCH -e pt_3prime_ends/logs/%x_%j.err
 # ---------------------------------------------------------------------------------------------------------------------
 # 07_compare.slurm -- own-genome matrix, genotype split, and the tests of whether 3' ends explain the PT-lower excess
-# Output: $TE_WORK/results/, and $TE_WORK/pt_3prime_ends_results.tar.gz for copying off Hazel
+# Output: $TE_WORK/results/, and $TE_WORK/pt_3prime_ends_results.tar.gz for copying off Hazel;
+# a copy of the results goes to pt_3prime_ends/results/ in the repository, to be committed
 # Date: 2026-12-22
 # ---------------------------------------------------------------------------------------------------------------------
 cd "${SLURM_SUBMIT_DIR:-.}"
@@ -30,5 +31,7 @@ python $TE_SCRIPTS/compare_ends.py --ends "$TE_WORK/calls/ends.tsv.gz" --capture
           star_b73="$S/star_b73.genes.tsv.gz" star_matched="$S/star_matched.genes.tsv.gz" \
   --min-mol "$MIN_MOL" --min-umis "$MIN_UMIS" --out "$O"
 cp "$TE_WORK"/calls/{call_ends_report.txt,ends.tsv.gz,sites.tsv.gz,B73_3prime_ends.bed,PT_3prime_ends.bed} "$O/"
+# keep a copy in the repository: scratch files are deleted after 30 days
+mkdir -p pt_3prime_ends/results && cp "$O"/* pt_3prime_ends/results/
 tar -czf "$TE_WORK/pt_3prime_ends_results.tar.gz" -C "$TE_WORK" results
 echo "results: $O   packed: $TE_WORK/pt_3prime_ends_results.tar.gz"; echo "done $(date)"
