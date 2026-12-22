@@ -1,43 +1,50 @@
 """
 classify_genes.py
 -----------------
-Step 04a of the gene-content catalog. Puts every B73 v5 gene and every PT HiLo gene into one of four classes from
-three kinds of evidence:
+Step 04a of the gene-content catalog. Puts every B73 v5 gene and every PT HiLo gene into one of four classes.
 
-  1. Whole-genome alignment (step 02: PT chromosome vs B73 chromosome, minimap2 asm10). Primary blocks of
-     >= --min-block bp (mapq >= 5) are anchors. Each gene's midpoint is projected through the containing block (or
-     the nearest one within --syn-dist) to its expected position in the other genome.
-  2. Gene-to-genome mapping (step 03: each gene's representative coding sequence spliced-aligned to the whole other
-     genome, minimap2 -x splice, up to 20 hits). For each hit: coverage of the coding sequence and identity
-     (1 - gap-compressed divergence). A hit is "syntenic" if it lies within --syn-dist of the expected position.
-  3. Pan-gene table (optional; MaizeGDB Pan-Zea v4): the pan-gene of each gene and whether the two partners share it.
+Evidence:
+  1. Gene-to-genome mapping (step 03): each gene's representative coding sequence spliced-aligned to the whole other
+     genome (minimap2 -x splice, up to 20 hits). Per hit: coverage of the coding sequence, identity (1 - gap-
+     compressed divergence), and the annotated gene of the other genome it overlaps (partner).
+  2. Synteny from gene order. Anchor pairs = genes whose best hit is strong (coverage >= --cov-shared, identity >=
+     --id-shared), unique (no second strong hit within --copy-delta identity), lands on an annotated gene, and that
+     gene's best hit lands back on them (mutual). Anchors off the chromosome's collinear backbone are dropped
+     (more than --collinear-tol from the running median of 21 neighbours). A gene's syntenic window in the other
+     genome is the stretch between the partners of its two flanking anchors, padded by --syn-pad.
+  3. Whole-genome alignment (step 02): only blocks that agree with the gene-anchor backbone (block midpoint within
+     --collinear-tol of where the anchors put it) are kept. They give a gene's exact interval in the other genome
+     (start and end mapped base by base through the block's CIGAR), used to tell a deleted locus (short interval)
+     from a replaced one, and to find assembly gaps.
+  4. Pan-gene table (optional; MaizeGDB Pan-Zea v4).
 
-Classes (per gene; the same rules for both genomes, "other" = the other genome):
-  shared         best syntenic hit covers >= --cov-shared at >= --id-shared, AND an annotated gene of the other
-                 genome overlaps that hit (the partner), AND the hit is not one of several equally good copies
-  B73_only /     no hit anywhere in the other genome covers >= --cov-absent of the coding sequence, the gene has a WGA
-  PT_only        anchor, and the expected interval in the other genome holds no assembly gap (N run)
+Classes (same rules for both genomes; "other" = the other genome):
+  shared         best syntenic hit covers >= --cov-shared at >= --id-shared, an annotated gene of the other genome
+                 overlaps it (the partner), and it is not one of several equally good strong copies
+  B73_only /     the gene has synteny anchors, the expected interval holds no assembly gap, and either
+  PT_only          no_hit             no hit anywhere in the other genome covers >= --cov-absent, or
+                   paralog_elsewhere  nothing in the syntenic window, and every hit elsewhere is diverged (identity
+                                      < --id-shared) or is another gene's anchor partner (a paralog)
   uncertain      everything else, with a reason:
-                   no_wga_anchor        no alignment block within --syn-dist (position in the other genome unknown)
-                   assembly_gap         no hit, but the expected interval holds an N run (absence not provable)
-                   partial              syntenic hit below the coverage threshold (fragment, partial deletion)
+                   no_synteny_anchor    no anchors on the gene's chromosome/contig (unplaced scaffolds)
+                   assembly_gap         no hit, but the expected interval holds an N run
+                   partial              syntenic hit below the coverage threshold
                    divergent            syntenic hit with enough coverage but identity below the threshold
-                   non_syntenic         good hits only away from the syntenic position (transposed / dispersed copy)
-                   multicopy            two or more hits as good as the syntenic one (duplicated; reads ambiguous)
-                   unannotated_in_other a good syntenic hit, but no gene model there (annotation problem)
+                   non_syntenic         good hits only outside the syntenic window (transposed / dispersed copy)
+                   multicopy            two or more strong hits as good as the syntenic one
+                   unannotated_in_other a good syntenic hit, but no gene model there
                    pangene_conflict     no hit, but the pan-gene table puts a gene of the other genome in its pan-gene
 
-Confidence: shared genes are "high" when the partner is reciprocal (its own syntenic partner is this gene) or both
-are in the same pan-gene, else "medium". One-parent genes are "high" when the other genome's expected interval is
-short (< half the gene's genomic span: the locus itself is deleted), else "medium" (the locus is there but holds
-unrelated sequence). The expression check (expression_check.py) adds its verdict afterwards.
+Confidence: shared genes are "high" when the pair is reciprocal or both are in the same pan-gene, else "medium".
+One-parent genes are "high" when the collinear alignment puts the gene's interval in the other genome at under half
+the gene's span (the locus is deleted), else "medium". expression_check.py adds its verdict afterwards.
 
-Also writes wga_blocks.tsv (the anchor blocks) and wga_inversions.tsv (inverted blocks >= 50 kb, merged within
-100 kb), which summarize large-scale collinearity.
+Also writes synteny_anchors.tsv, wga_blocks.tsv (collinear blocks), and inversions.tsv: runs of >= 4 consecutive
+anchors in reverse order relative to the chromosome's main orientation (gene-anchor inversions).
 
 Run   : python classify_genes.py --ref DIR --wga DIR --b73-hits b73_to_pt.paf.gz --pt-hits pt_to_b73.paf.gz
                                  [--pangene table.tsv.gz|none] --out DIR [thresholds]
-Date: 2026-12-21
+Date: 2026-12-22
 """
 import argparse, glob, gzip, os, re, time
 from collections import defaultdict
@@ -53,7 +60,8 @@ ap.add_argument('--out', required=True)
 ap.add_argument('--cov-shared', type=float, default=0.80)
 ap.add_argument('--id-shared', type=float, default=0.90)
 ap.add_argument('--cov-absent', type=float, default=0.30)
-ap.add_argument('--syn-dist', type=int, default=1_000_000)
+ap.add_argument('--syn-pad', type=int, default=250_000, help='padding of the syntenic window (bp)')
+ap.add_argument('--collinear-tol', type=int, default=2_000_000)
 ap.add_argument('--min-block', type=int, default=5000)
 ap.add_argument('--copy-delta', type=float, default=0.02, help='identity margin for an equally good extra copy')
 a = ap.parse_args()
@@ -118,125 +126,7 @@ for G in ('B73', 'PT'):
     gb = pd.read_csv(f'{a.ref}/{G}_gaps.bed', sep='\t', header=None, names=['seq', 's', 'e'], dtype={'seq': str})
     gaps[G] = {s: (d.s.to_numpy(), d.e.to_numpy()) for s, d in gb.sort_values(['seq', 's']).groupby('seq')}
 log(f'genes: B73 {len(genes["B73"])}, PT {len(genes["PT"])}')
-
-files = sorted(glob.glob(f'{a.wga}/*.paf')) + sorted(glob.glob(f'{a.wga}/*.paf.gz'))
-if not files:
-    raise SystemExit(f'no PAF files in {a.wga}')
-w = pd.concat([read_paf(f, cigar=True) for f in files], ignore_index=True)
-log(f'WGA: {len(w)} alignments in {len(files)} files, {w.blen.sum() / 1e6:.0f} Mb aligned')
-blk = w[(w.tp == 'P') & (w.mapq >= 5) & ((w.te - w.ts) >= a.min_block)].copy()
-# B73 = target, PT = query
-blk = blk.rename(columns={'tname': 'b73_seq', 'ts': 'b73_s', 'te': 'b73_e', 'qname': 'pt_seq', 'qs': 'pt_s',
-                          'qe': 'pt_e'})[['b73_seq', 'b73_s', 'b73_e', 'pt_seq', 'pt_s', 'pt_e', 'strand', 'identity',
-                                          'mapq', 'cg']].reset_index(drop=True)
-CIG = [cigar_arrays(c) for c in blk.cg]
-blk = blk.drop(columns='cg')
-del w
-blk.to_csv(f'{a.out}/wga_blocks.tsv', sep='\t', index=False, float_format='%.4f')
-
-
-def map_through(b, pos, G):
-    """Exact position in the other genome of 0-based position pos of genome G inside block b (via its CIGAR).
-    Positions inside an indel map to the indel's edge."""
-    r = blk.iloc[b]
-    c = CIG[b]
-    if G == 'B73':
-        off = pos - r.b73_s
-        if c is None:
-            frac = off / max(r.b73_e - r.b73_s, 1)
-            q = frac * (r.pt_e - r.pt_s)
-        else:
-            T, Q, both = c
-            k = max(np.searchsorted(T, off, 'right') - 1, 0)
-            q = Q[k] + (off - T[k] if both[k] else 0)
-        return int(r.pt_s + q) if r.strand == '+' else int(r.pt_e - q)
-    off = pos - r.pt_s if r.strand == '+' else r.pt_e - pos
-    if c is None:
-        return int(r.b73_s + off / max(r.pt_e - r.pt_s, 1) * (r.b73_e - r.b73_s))
-    T, Q, both = c
-    k = max(np.searchsorted(Q, off, 'right') - 1, 0)
-    return int(r.b73_s + T[k] + (off - Q[k] if both[k] else 0))
-log(f'anchor blocks: {len(blk)} (>= {a.min_block} bp), covering {(blk.b73_e - blk.b73_s).sum() / 1e6:.0f} Mb of B73 '
-    f'and {(blk.pt_e - blk.pt_s).sum() / 1e6:.0f} Mb of PT')
-
-# inverted blocks >= 50 kb, merged when within 100 kb on B73
-inv = blk[blk.strand == '-'].sort_values(['b73_seq', 'b73_s'])
-merged = []
-for s, d in inv.groupby('b73_seq'):
-    cur = None
-    for r in d.itertuples():
-        if cur and r.b73_s - cur[2] <= 100_000 and r.pt_seq == cur[3]:
-            cur = [cur[0], cur[1], max(cur[2], r.b73_e), cur[3], min(cur[4], r.pt_s), max(cur[5], r.pt_e), cur[6] + 1]
-        else:
-            if cur:
-                merged.append(cur)
-            cur = [s, r.b73_s, r.b73_e, r.pt_seq, r.pt_s, r.pt_e, 1]
-    if cur:
-        merged.append(cur)
-inv = pd.DataFrame(merged, columns=['b73_seq', 'b73_s', 'b73_e', 'pt_seq', 'pt_s', 'pt_e', 'n_blocks'])
-inv = inv[(inv.b73_e - inv.b73_s) >= 50_000]
-inv.to_csv(f'{a.out}/wga_inversions.tsv', sep='\t', index=False)
-log(f'inverted segments >= 50 kb: {len(inv)} ({(inv.b73_e - inv.b73_s).sum() / 1e6:.1f} Mb of B73)')
-
-
-def side_blocks(G):
-    """Blocks seen from genome G: own seq/start/end, other seq/start/end, strand."""
-    if G == 'B73':
-        return blk.rename(columns={'b73_seq': 'seq', 'b73_s': 's', 'b73_e': 'e', 'pt_seq': 'oseq', 'pt_s': 'os',
-                                   'pt_e': 'oe'})
-    return blk.rename(columns={'pt_seq': 'seq', 'pt_s': 's', 'pt_e': 'e', 'b73_seq': 'oseq', 'b73_s': 'os',
-                               'b73_e': 'oe'})
-
-
-def project(G, g):
-    """Expected position of each gene of G in the other genome. Returns a DataFrame indexed like g:
-      proj_seq, proj_pos   the gene midpoint mapped through the block containing it (exact, via the CIGAR), or the
-                           nearest block edge within --syn-dist
-      anchor_dist          distance from the midpoint to that block (0 = inside)
-      int_seq/int_s/int_e  the gene's interval in the other genome: its start and end mapped through the block that
-                           contains both, else the stretch between the anchors flanking the gene. A short interval
-                           for a gene with no hit means the locus itself is deleted in the other genome."""
-    B = side_blocks(G)
-    out = pd.DataFrame(index=g.index, columns=['proj_seq', 'proj_pos', 'anchor_dist', 'int_seq', 'int_s', 'int_e'],
-                       dtype=object)
-    for seq, gg in g.groupby('seq'):
-        bb = B[B.seq == seq]
-        if bb.empty:
-            continue
-        bid = bb.index.to_numpy()
-        s, e = bb.s.to_numpy(), bb.e.to_numpy()
-        os_, oe, st, oseq = bb.os.to_numpy(), bb.oe.to_numpy(), bb.strand.to_numpy(), bb.oseq.to_numpy()
-        L = e - s
-        for i, a0, a1 in zip(gg.index, gg.start.to_numpy() - 1, gg.end.to_numpy()):
-            mid = (a0 + a1) // 2
-            dist = np.maximum(np.maximum(s - mid, mid - e + 1), 0)
-            key = np.where(dist == 0, -L.astype(float), dist.astype(float))
-            j = int(key.argmin())
-            if dist[j] > a.syn_dist:
-                continue
-            if dist[j] == 0:
-                pp = map_through(bid[j], mid, G)
-            else:   # nearest edge of the nearest block
-                edge = s[j] if mid < s[j] else e[j] - 1
-                pp = map_through(bid[j], edge, G)
-            out.loc[i, ['proj_seq', 'proj_pos', 'anchor_dist']] = (oseq[j], pp, int(dist[j]))
-            inside = np.flatnonzero((s <= a0) & (e >= a1))
-            if len(inside):
-                jj = inside[L[inside].argmax()]
-                p0, p1 = map_through(bid[jj], a0, G), map_through(bid[jj], a1 - 1, G)
-                out.loc[i, ['int_seq', 'int_s', 'int_e']] = (oseq[jj], min(p0, p1), max(p0, p1))
-                continue
-            same = oseq == oseq[j]
-            left = np.flatnonzero((s < a0) & (e >= a0 - a.syn_dist) & same)
-            right = np.flatnonzero((e > a1) & (s <= a1 + a.syn_dist) & same)
-            if len(left) and len(right):
-                jl, jr = left[e[left].argmax()], right[s[right].argmin()]
-                pl = map_through(bid[jl], min(e[jl], a0) - 1, G)     # last aligned base before the gene
-                pr = map_through(bid[jr], max(s[jr], a1), G)         # first aligned base after it
-                if abs(pr - pl) <= 5 * a.syn_dist:
-                    out.loc[i, ['int_seq', 'int_s', 'int_e']] = (oseq[jl], min(pl, pr), max(pl, pr))
-    return out
-
+gpos = {G: genes[G].assign(mid=(genes[G].start + genes[G].end) // 2).set_index('gene_id') for G in genes}
 
 def gap_overlap(G, seq, s, e, pad=10_000):
     if seq not in gaps[G] or pd.isna(s):
@@ -266,6 +156,185 @@ def annotate_partner(G_other, hits):
     return part, ov
 
 
+# ---------------------------------------------------------------- gene hits
+hits = {}
+for G, path in [('B73', a.b73_hits), ('PT', a.pt_hits)]:
+    h = read_paf(path)
+    h = h[h.qname.isin(gpos[G].index)].copy()
+    h['qcov'] = (h.qe - h.qs) / h.qlen
+    h = h[h.qcov >= a.cov_absent].copy()
+    h['partner'], h['partner_overlap'] = annotate_partner(OTHER[G], h)
+    h['strong'] = (h.qcov >= a.cov_shared) & (h.identity >= a.id_shared)
+    h['hmid'] = (h.ts + h.te) // 2
+    hits[G] = h.sort_values(['qname', 'AS'], ascending=[True, False])
+    log(f'{G} -> {OTHER[G]}: {len(h)} hits covering >= {a.cov_absent} for {h.qname.nunique()} genes')
+
+# ---------------------------------------------------------------- synteny anchors
+def unique_best(G):
+    h = hits[G]
+    best = h.groupby('qname').head(1).set_index('qname')
+    st = h[h.strong].join(best.identity.rename('bid'), on='qname')
+    ncopy = st[st.identity >= st.bid - a.copy_delta].groupby('qname').size()
+    best = best[best.strong & best.partner.notna()]
+    return best[ncopy.reindex(best.index).fillna(0).eq(1)].partner
+
+
+ub, up = unique_best('B73'), unique_best('PT')
+pairs = ub[ub.map(up).eq(ub.index)]
+anc = pd.DataFrame({'b73': pairs.index, 'pt': pairs.values})
+anc['b73_seq'] = anc.b73.map(gpos['B73'].seq); anc['b73_pos'] = anc.b73.map(gpos['B73'].mid)
+anc['pt_seq'] = anc.pt.map(gpos['PT'].seq); anc['pt_pos'] = anc.pt.map(gpos['PT'].mid)
+# main partner chromosome per B73 chromosome; then the collinear backbone
+keep = []
+for s, d in anc.groupby('b73_seq'):
+    main = d.pt_seq.value_counts().idxmax()
+    d = d[d.pt_seq.eq(main)].sort_values('b73_pos')
+    if len(d) < 5:
+        continue
+    for _ in range(2):
+        med = d.pt_pos.rolling(21, center=True, min_periods=5).median()
+        d = d[(d.pt_pos - med).abs() <= a.collinear_tol]
+    keep.append(d)
+n0 = len(anc)
+anc = pd.concat(keep, ignore_index=True) if keep else anc.iloc[0:0]
+anc.to_csv(f'{a.out}/synteny_anchors.tsv', sep='\t', index=False)
+log(f'synteny anchors: {n0} mutual unique pairs, {len(anc)} on the collinear backbone '
+    f'({anc.b73_seq.nunique()} B73 chromosomes)')
+
+ANC = {}
+for G, O in [('B73', 'PT'), ('PT', 'B73')]:
+    g, o = G.lower(), O.lower()
+    ANC[G] = {s: (d[f'{g}_pos'].to_numpy(), d[f'{o}_pos'].to_numpy(), d[f'{o}_seq'].iloc[0])
+              for s, d in anc.sort_values(f'{g}_pos').groupby(f'{g}_seq')}
+
+
+def window(G, seq, x):
+    """Syntenic window of a position of genome G in the other genome: (other seq, lo, hi, interpolated position,
+    distance to the nearest anchor), or None if the sequence has no anchors."""
+    if seq not in ANC[G]:
+        return None
+    xs, ys, oseq = ANC[G][seq]
+    j = np.searchsorted(xs, x)
+    fl = [k for k in (j - 1, j) if 0 <= k < len(xs)]
+    lo, hi = min(ys[fl]), max(ys[fl])
+    return oseq, lo, hi, float(np.interp(x, xs, ys)), int(min(abs(xs[k] - x) for k in fl))
+
+
+# ---------------------------------------------------------------- collinear whole-genome alignment blocks
+files = sorted(glob.glob(f'{a.wga}/*.paf')) + sorted(glob.glob(f'{a.wga}/*.paf.gz'))
+if not files:
+    raise SystemExit(f'no PAF files in {a.wga}')
+w = pd.concat([read_paf(f, cigar=True) for f in files], ignore_index=True)
+log(f'WGA: {len(w)} alignments in {len(files)} files, {w.blen.sum() / 1e6:.0f} Mb aligned')
+blk = w[(w.tp == 'P') & (w.mapq >= 5) & ((w.te - w.ts) >= a.min_block)]
+blk = blk.rename(columns={'tname': 'b73_seq', 'ts': 'b73_s', 'te': 'b73_e', 'qname': 'pt_seq', 'qs': 'pt_s',
+                          'qe': 'pt_e'})[['b73_seq', 'b73_s', 'b73_e', 'pt_seq', 'pt_s', 'pt_e', 'strand', 'identity',
+                                          'mapq', 'cg']].reset_index(drop=True)
+del w
+ok = []
+for r in blk.itertuples():
+    wv = window('B73', r.b73_seq, (r.b73_s + r.b73_e) / 2)
+    ok.append(wv is not None and wv[0] == r.pt_seq and abs(wv[3] - (r.pt_s + r.pt_e) / 2) <= a.collinear_tol)
+ok = np.array(ok, bool)
+log(f'WGA blocks >= {a.min_block} bp: {len(blk)}; collinear with the gene anchors: {ok.sum()} '
+    f'({(blk.b73_e - blk.b73_s)[ok].sum() / 1e6:.0f} Mb of B73, {(blk.pt_e - blk.pt_s)[ok].sum() / 1e6:.0f} Mb of PT)')
+blk = blk[ok].reset_index(drop=True)
+CIG = [cigar_arrays(c) for c in blk.cg]
+blk = blk.drop(columns='cg')
+blk.to_csv(f'{a.out}/wga_blocks.tsv', sep='\t', index=False, float_format='%.4f')
+
+
+def map_through(b, pos, G):
+    """Exact position in the other genome of 0-based position pos of genome G inside block b (via its CIGAR).
+    Positions inside an indel map to the indel's edge."""
+    r = blk.iloc[b]
+    c = CIG[b]
+    if G == 'B73':
+        off = pos - r.b73_s
+        if c is None:
+            frac = off / max(r.b73_e - r.b73_s, 1)
+            q = frac * (r.pt_e - r.pt_s)
+        else:
+            T, Q, both = c
+            k = max(np.searchsorted(T, off, 'right') - 1, 0)
+            q = Q[k] + (off - T[k] if both[k] else 0)
+        return int(r.pt_s + q) if r.strand == '+' else int(r.pt_e - q)
+    off = pos - r.pt_s if r.strand == '+' else r.pt_e - pos
+    if c is None:
+        return int(r.b73_s + off / max(r.pt_e - r.pt_s, 1) * (r.b73_e - r.b73_s))
+    T, Q, both = c
+    k = max(np.searchsorted(Q, off, 'right') - 1, 0)
+    return int(r.b73_s + T[k] + (off - Q[k] if both[k] else 0))
+
+# ---------------------------------------------------------------- inversions from gene order
+inv_rows = []
+for s, d in anc.groupby('b73_seq'):
+    d = d.sort_values('b73_pos')
+    if len(d) < 10:
+        continue
+    main_dir = np.sign(np.corrcoef(d.b73_pos, d.pt_pos)[0, 1])
+    rev = np.sign(np.diff(d.pt_pos.to_numpy())) == -main_dir
+    j = 0
+    while j < len(rev):
+        if rev[j]:
+            k = j
+            while k + 1 < len(rev) and rev[k + 1]:
+                k += 1
+            if k - j + 2 >= 4:   # anchors j .. k+1
+                seg = d.iloc[j:k + 2]
+                inv_rows.append((s, seg.b73_pos.min(), seg.b73_pos.max(), seg.pt_seq.iloc[0], seg.pt_pos.min(),
+                                 seg.pt_pos.max(), len(seg), ','.join(seg.b73.head(3))))
+            j = k + 1
+        else:
+            j += 1
+inv = pd.DataFrame(inv_rows, columns=['b73_seq', 'b73_s', 'b73_e', 'pt_seq', 'pt_s', 'pt_e', 'n_anchors',
+                                      'first_genes'])
+inv.to_csv(f'{a.out}/inversions.tsv', sep='\t', index=False)
+log(f'inverted segments (>= 4 anchors in reverse order): {len(inv)}, '
+    f'{(inv.b73_e - inv.b73_s).sum() / 1e6:.1f} Mb of B73; largest '
+    f'{(inv.b73_e - inv.b73_s).max() / 1e6 if len(inv) else 0:.2f} Mb')
+
+
+def side_blocks(G):
+    if G == 'B73':
+        return blk.rename(columns={'b73_seq': 'seq', 'b73_s': 's', 'b73_e': 'e', 'pt_seq': 'oseq', 'pt_s': 'os',
+                                   'pt_e': 'oe'})
+    return blk.rename(columns={'pt_seq': 'seq', 'pt_s': 's', 'pt_e': 'e', 'b73_seq': 'oseq', 'b73_s': 'os',
+                               'b73_e': 'oe'})
+
+
+def wga_interval(G, g):
+    """Gene interval in the other genome from the collinear blocks: start and end mapped through the block that
+    contains both, else the stretch between the blocks flanking the gene (each within 1 Mb)."""
+    B = side_blocks(G)
+    out = pd.DataFrame(index=g.index, columns=['int_seq', 'int_s', 'int_e'], dtype=object)
+    for seq, gg in g.groupby('seq'):
+        bb = B[B.seq == seq]
+        if bb.empty:
+            continue
+        bid = bb.index.to_numpy()
+        s, e, oseq = bb.s.to_numpy(), bb.e.to_numpy(), bb.oseq.to_numpy()
+        L = e - s
+        for i, a0, a1 in zip(gg.index, gg.start.to_numpy() - 1, gg.end.to_numpy()):
+            inside = np.flatnonzero((s <= a0) & (e >= a1))
+            if len(inside):
+                jj = inside[L[inside].argmax()]
+                p0, p1 = map_through(bid[jj], a0, G), map_through(bid[jj], a1 - 1, G)
+                out.loc[i] = (oseq[jj], min(p0, p1), max(p0, p1))
+                continue
+            left = np.flatnonzero((s < a0) & (e >= a0 - 1_000_000))
+            right = np.flatnonzero((e > a1) & (s <= a1 + 1_000_000))
+            if len(left) and len(right):
+                jl, jr = left[e[left].argmax()], right[s[right].argmin()]
+                if oseq[jl] != oseq[jr]:
+                    continue
+                pl = map_through(bid[jl], min(e[jl], a0) - 1, G)
+                pr = map_through(bid[jr], max(s[jr], a1), G)
+                if abs(pr - pl) <= 2_000_000:
+                    out.loc[i] = (oseq[jl], min(pl, pr), max(pl, pr))
+    return out
+
+
 # ---------------------------------------------------------------- pan-genes
 pan, pan_members = {}, defaultdict(set)
 if a.pangene != 'none' and os.path.exists(a.pangene):
@@ -293,49 +362,51 @@ PREFIX = {'B73': 'Zm00001eb', 'PT': 'Zm00109aa'}
 pt_in_pan = any(k.startswith('Zm00109aa') for k in pan)
 
 
-# ---------------------------------------------------------------- per-genome classification
-hits_all = {'B73': read_paf(a.b73_hits), 'PT': read_paf(a.pt_hits)}
+# ---------------------------------------------------------------- per-genome evidence
 res = {}
 for G in ('B73', 'PT'):
     O = OTHER[G]
     g = genes[G].set_index('gene_id', drop=False)
-    h = hits_all[G]
-    h = h[h.qname.isin(g.index)].copy()
-    h['qcov'] = (h.qe - h.qs) / h.qlen
-    log(f'{G} -> {O}: {len(h)} hits for {h.qname.nunique()} of {len(g)} genes')
-    pr = project(G, g.reset_index(drop=True)).set_index(g.index)
-    g = g.join(pr)
-    good = h[h.qcov >= a.cov_absent].copy()
-    good['partner'], good['partner_overlap'] = annotate_partner(O, good)
-    good = good.join(g[['proj_seq', 'proj_pos']], on='qname')
-    hm = (good.ts + good.te) / 2
-    good['syntenic'] = (good.tname == good.proj_seq) & ((hm - good.proj_pos.astype(float)).abs() <= a.syn_dist)
-    good['strong'] = (good.qcov >= a.cov_shared) & (good.identity >= a.id_shared)
-    gb = good.sort_values('AS', ascending=False).groupby('qname')
-    best = gb.head(1).set_index('qname')
-    syn = good[good.syntenic].sort_values('AS', ascending=False).groupby('qname').head(1).set_index('qname')
-    nstrong = good[good.strong].groupby('qname').size()
-    besth = h.sort_values('AS', ascending=False).groupby('qname').head(1).set_index('qname')
+    h = hits[G]
+    W = [window(G, s, (x + y) / 2) for s, x, y in zip(g.seq, g.start, g.end)]
+    wdf = pd.DataFrame([(None,) * 5 if v is None else v for v in W], index=g.index,
+                       columns=['proj_seq', 'win_lo', 'win_hi', 'proj_pos', 'anchor_dist'])
+    hj = h.join(wdf[['proj_seq', 'win_lo', 'win_hi']], on='qname')
+    h = h.assign(syntenic=(hj.tname == hj.proj_seq) & (hj.hmid >= hj.win_lo - a.syn_pad)
+                 & (hj.hmid <= hj.win_hi + a.syn_pad))
+    best = h.groupby('qname').head(1).set_index('qname')
+    syn = h[h.syntenic].groupby('qname').head(1).set_index('qname')
+    iv = wga_interval(G, g.reset_index(drop=True)).set_index(g.index)
 
-    o = g[['gene_id', 'seq', 'start', 'end', 'strand', 'seq_type', 'seq_len', 'biotype',
-           'proj_seq', 'proj_pos', 'anchor_dist', 'int_seq', 'int_s', 'int_e']].copy()
+    o = g[['gene_id', 'seq', 'start', 'end', 'strand', 'seq_type', 'seq_len', 'biotype']].copy()
     o.insert(0, 'genome', G)
-    o['max_qcov'] = besth.qcov.reindex(o.index).fillna(0)
-    o['n_hits_good'] = good.groupby('qname').size().reindex(o.index).fillna(0).astype(int)
+    o = o.join(wdf).join(iv)
+    o['n_hits_good'] = h.groupby('qname').size().reindex(o.index).fillna(0).astype(int)
     o['best_qcov'], o['best_id'] = best.qcov.reindex(o.index), best.identity.reindex(o.index)
+    o['max_qcov'] = o.best_qcov.fillna(0)
     o['best_hit'] = (best.tname + ':' + (best.ts + 1).astype(str) + '-' + best.te.astype(str)).reindex(o.index)
     o['best_syntenic'] = best.syntenic.reindex(o.index)
     o['syn_qcov'], o['syn_id'] = syn.qcov.reindex(o.index), syn.identity.reindex(o.index)
     o['syn_hit'] = (syn.tname + ':' + (syn.ts + 1).astype(str) + '-' + syn.te.astype(str)).reindex(o.index)
     o['partner'] = syn.partner.reindex(o.index)
-    o['n_strong'] = nstrong.reindex(o.index).fillna(0).astype(int)
-    # extra copies as good as the syntenic hit
-    sid = o.syn_id.copy()
-    eq = good[good.strong].join(sid.rename('sid'), on='qname')
+    o['n_strong'] = h[h.strong].groupby('qname').size().reindex(o.index).fillna(0).astype(int)
+    eq = h[h.strong].join(o.syn_id.rename('sid'), on='qname')
     o['n_equal_copies'] = (eq[eq.identity >= eq.sid - a.copy_delta].groupby('qname').size()
                            .reindex(o.index).fillna(0).astype(int))
-    o['int_len'] = (o.int_e - o.int_s).where(o.int_s.notna())
-    o['int_gap_bp'] = [gap_overlap(O, s, x, y) for s, x, y in zip(o.int_seq, o.int_s, o.int_e)]
+    o['int_len'] = (o.int_e - o.int_s).where(o.int_s.notna()).astype(float)
+    # region checked for assembly gaps: the alignment interval, else the anchor window when short, else +-50 kb
+    gs_, ge_, gq_ = [], [], []
+    for r in o.itertuples():
+        if pd.notna(r.int_s):
+            gq_.append(r.int_seq); gs_.append(r.int_s); ge_.append(r.int_e)
+        elif pd.notna(r.win_lo) and r.win_hi - r.win_lo <= 1_000_000:
+            gq_.append(r.proj_seq); gs_.append(r.win_lo); ge_.append(r.win_hi)
+        elif pd.notna(r.proj_pos):
+            gq_.append(r.proj_seq); gs_.append(r.proj_pos - 50_000); ge_.append(r.proj_pos + 50_000)
+        else:
+            gq_.append(None); gs_.append(np.nan); ge_.append(np.nan)
+    o['int_gap_bp'] = [gap_overlap(O, s, x, y) for s, x, y in zip(gq_, gs_, ge_)]
+    o['is_anchor'] = o.gene_id.isin(anc[G.lower()])
     o['pangene'] = o.gene_id.map(pan)
     o['pan_n_annot'] = o.pangene.map(lambda p: len({m[:9] for m in pan_members[p]}) if isinstance(p, str) else np.nan)
     o['pan_has_other'] = o.pangene.map(lambda p: any(m.startswith(PREFIX[O]) for m in pan_members[p])
@@ -344,21 +415,20 @@ for G in ('B73', 'PT'):
 
 # ---------------------------------------------------------------- classes
 for G in ('B73', 'PT'):
-    O = OTHER[G]
-    o, other = res[G], res[O]
+    o = res[G]
     cls, why = [], []
     for r in o.itertuples():
         if r.n_hits_good == 0:
             if pd.isna(r.proj_seq):
-                c, y = 'uncertain', 'no_wga_anchor'
-            elif r.int_gap_bp > 0 or pd.isna(r.int_s):
-                c, y = 'uncertain', 'assembly_gap' if r.int_gap_bp > 0 else 'no_wga_anchor'
+                c, y = 'uncertain', 'no_synteny_anchor'
+            elif r.int_gap_bp > 0:
+                c, y = 'uncertain', 'assembly_gap'
             elif pt_in_pan and r.pan_has_other is True:
                 c, y = 'uncertain', 'pangene_conflict'
             else:
                 c, y = f'{G}_only', ''
         elif pd.isna(r.syn_qcov):
-            c, y = 'uncertain', 'no_wga_anchor' if pd.isna(r.proj_seq) else 'non_syntenic'
+            c, y = 'uncertain', 'no_synteny_anchor' if pd.isna(r.proj_seq) else 'non_syntenic'
         elif r.syn_qcov < a.cov_shared:
             c, y = 'uncertain', 'partial'
         elif r.syn_id < a.id_shared:
@@ -372,6 +442,23 @@ for G in ('B73', 'PT'):
         cls.append(c); why.append(y)
     o['class'], o['reason'] = cls, why
 
+# Genes absent at their syntenic locus whose only hits are paralogs elsewhere count as one-parent genes: every hit is
+# either diverged (identity < --id-shared) or lands on a gene of the other genome that is the anchor partner of a
+# different gene. Strong hits to anything else (e.g. an unannotated or unpaired copy) keep them non_syntenic.
+for G in ('B73', 'PT'):
+    O, o = OTHER[G], res[G]
+    owner = dict(zip(anc[O.lower()], anc[G.lower()]))         # other-genome anchor gene -> its own partner here
+    h = hits[G]
+    h = h[h.qname.isin(o.index[o.reason.eq('non_syntenic')])]
+    para = h.partner.map(owner)
+    h_ok = (h.identity < a.id_shared) | (para.notna() & para.ne(h.qname))
+    allpara = h_ok.groupby(h.qname).all()
+    allpara = allpara[allpara].index
+    m = o.index.isin(allpara) & o.int_gap_bp.eq(0)
+    o.loc[m, 'class'], o.loc[m, 'reason'] = f'{G}_only', 'paralog_elsewhere'
+    o.loc[o['class'].eq(f'{G}_only') & o.reason.eq(''), 'reason'] = 'no_hit'
+    log(f'{G}: {int(m.sum())} non_syntenic genes whose hits are all paralogs elsewhere -> {G}_only (paralog_elsewhere)')
+
 for G in ('B73', 'PT'):
     O = OTHER[G]
     o, other = res[G], res[O]
@@ -380,10 +467,9 @@ for G in ('B73', 'PT'):
     o['same_pangene'] = [(isinstance(p, str) and isinstance(q, str) and p == q) for p, q in
                          zip(o.pangene, o.partner.map(other.pangene))]
     span = o.end - o.start + 1
-    conf = np.where(o['class'].eq('shared'), np.where(o.reciprocal | o.same_pangene, 'high', 'medium'),
-                    np.where(o['class'].str.endswith('_only'),
-                             np.where(o.int_len < 0.5 * span, 'high', 'medium'), ''))
-    o['confidence'] = conf
+    o['confidence'] = np.where(o['class'].eq('shared'), np.where(o.reciprocal | o.same_pangene, 'high', 'medium'),
+                               np.where(o['class'].str.endswith('_only'),
+                                        np.where(o.int_len < 0.5 * span, 'high', 'medium'), ''))
 
 cat = pd.concat([res['B73'], res['PT']], ignore_index=True)
 cat.to_csv(f'{a.out}/catalog_draft.tsv.gz', sep='\t', index=False, float_format='%.4g')

@@ -38,8 +38,8 @@ KMER_COUNTS=${KMER_COUNTS:-/share/maize/zglover/count_bias/matrices/counts_share
 COV_SHARED=${COV_SHARED:-0.80}   # coding-sequence coverage of the best syntenic hit for "shared"
 ID_SHARED=${ID_SHARED:-0.90}     # identity of that hit for "shared"
 COV_ABSENT=${COV_ABSENT:-0.30}   # no hit anywhere in the other genome covering this much -> candidate absent
-SYN_DIST=${SYN_DIST:-1000000}    # a hit is syntenic if within this many bp of the WGA-projected position
-MIN_BLOCK=${MIN_BLOCK:-5000}     # whole-genome alignment blocks used as anchors (bp, primary, mapq >= 5)
+SYN_PAD=${SYN_PAD:-250000}       # syntenic window = between the partners of the flanking anchor genes, +- this
+MIN_BLOCK=${MIN_BLOCK:-5000}     # whole-genome alignment blocks used for exact intervals (bp, primary, mapq >= 5)
 GAP_N=${GAP_N:-100}              # N run length counted as an assembly gap
 WGA_CHUNK=${WGA_CHUNK:-1000000}  # PT chromosomes are aligned in pieces of this size (memory)
 

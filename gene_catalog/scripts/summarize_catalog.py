@@ -10,10 +10,11 @@ Step 04c of the gene-content catalog: summary tables, figures and a short text r
   gene_catalog.png/.pdf  A classes per genome; B uncertain reasons; C one-parent genes along the B73 chromosomes;
                          D expression check of one-parent genes (own vs absent group); E coverage x identity of the
                          syntenic hit for B73 genes
-  wga_dotplot.png/.pdf   whole-genome alignment anchor blocks per chromosome, inverted blocks in red
+  synteny_dotplot.png/.pdf  synteny anchor gene pairs per chromosome (B73 vs PT position), inverted runs in red
   gene_catalog_report.txt
 
-Run   : python summarize_catalog.py --catalog catalog.tsv.gz --blocks wga_blocks.tsv --inversions wga_inversions.tsv
+Run   : python summarize_catalog.py --catalog catalog.tsv.gz --blocks wga_blocks.tsv --anchors synteny_anchors.tsv
+                                    --inversions inversions.tsv
                                     --out DIR
 Date: 2026-12-21
 """
@@ -27,12 +28,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--catalog', required=True)
 ap.add_argument('--blocks', required=True)
 ap.add_argument('--inversions', required=True)
+ap.add_argument('--anchors', required=True)
 ap.add_argument('--out', required=True)
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 cat = pd.read_csv(a.catalog, sep='\t', low_memory=False)
 blk = pd.read_csv(a.blocks, sep='\t', dtype={'b73_seq': str, 'pt_seq': str})
 inv = pd.read_csv(a.inversions, sep='\t', dtype={'b73_seq': str, 'pt_seq': str})
+anc = pd.read_csv(a.anchors, sep='\t', dtype={'b73_seq': str, 'pt_seq': str})
 CLASSES = ['shared', 'B73_only', 'PT_only', 'uncertain']
 COL = {'shared': '#4C72B0', 'B73_only': '#DD8452', 'PT_only': '#55A868', 'uncertain': '#8C8C8C'}
 
@@ -140,33 +143,32 @@ fig.savefig(f'{a.out}/gene_catalog.pdf', bbox_inches='tight')
 plt.close(fig)
 
 # ---------------------------------------------------------------- dotplot
-chroms = sorted(blk.b73_seq.unique(), key=chrnum)[:10]
+chroms = sorted(anc.b73_seq.unique(), key=chrnum)[:10]
 fig, axs = plt.subplots(2, 5, figsize=(18, 7.5))
 for ax, c in zip(axs.flat, chroms):
-    d = blk[blk.b73_seq.eq(c)]
-    main = d.groupby('pt_seq').apply(lambda x: (x.b73_e - x.b73_s).sum()).idxmax()
-    d = d[d.pt_seq.eq(main)]
-    for r in d.itertuples():
-        xs = [r.b73_s / 1e6, r.b73_e / 1e6]
-        ys = [r.pt_s / 1e6, r.pt_e / 1e6] if r.strand == '+' else [r.pt_e / 1e6, r.pt_s / 1e6]
-        ax.plot(xs, ys, color='#4C72B0' if r.strand == '+' else '#C44E52', lw=1.2)
-    ax.set_title(f'{c} vs PT {main}', fontsize=9)
+    d = anc[anc.b73_seq.eq(c)]
+    ax.scatter(d.b73_pos / 1e6, d.pt_pos / 1e6, s=1, color='#4C72B0', lw=0)
+    for r in inv[inv.b73_seq.eq(c)].itertuples():
+        ax.axvspan(r.b73_s / 1e6, r.b73_e / 1e6, color='#C44E52', alpha=0.25, lw=0)
+    ax.set_title(f'{c} vs PT {d.pt_seq.iloc[0]}', fontsize=9)
     ax.tick_params(labelsize=7)
 for ax in axs[1]:
     ax.set_xlabel('B73 v5 (Mb)', fontsize=8)
 for ax in axs[:, 0]:
     ax.set_ylabel('PT HiLo (Mb)', fontsize=8)
-fig.suptitle(f'Whole-genome alignment anchors ({len(blk):,} blocks; red = inverted, {len(inv)} inverted segments '
-             f'>= 50 kb)', fontsize=11)
-fig.savefig(f'{a.out}/wga_dotplot.png', dpi=150, bbox_inches='tight')
-fig.savefig(f'{a.out}/wga_dotplot.pdf', bbox_inches='tight')
+fig.suptitle(f'Synteny anchors ({len(anc):,} one-to-one gene pairs); red: {len(inv)} runs of >= 4 anchors in '
+             f'reverse order', fontsize=11)
+fig.savefig(f'{a.out}/synteny_dotplot.png', dpi=150, bbox_inches='tight')
+fig.savefig(f'{a.out}/synteny_dotplot.pdf', bbox_inches='tight')
 plt.close(fig)
 
 # ---------------------------------------------------------------- report
 L = ['Gene-content catalog: B73 v5 (Zm00001eb.1) vs PT HiLo (Zm00109aa.1)', '']
-L.append(f'Whole-genome alignment: {len(blk):,} anchor blocks covering {(blk.b73_e - blk.b73_s).sum() / 1e6:,.0f} Mb '
-         f'of B73 and {(blk.pt_e - blk.pt_s).sum() / 1e6:,.0f} Mb of PT; {len(inv)} inverted segments >= 50 kb '
-         f'({(inv.b73_e - inv.b73_s).sum() / 1e6:.1f} Mb of B73).')
+L.append(f'Synteny: {len(anc):,} one-to-one anchor gene pairs on the collinear backbone; {len(inv)} inverted runs '
+         f'(>= 4 anchors in reverse order, {(inv.b73_e - inv.b73_s).sum() / 1e6:.1f} Mb of B73, largest '
+         f'{(inv.b73_e - inv.b73_s).max() / 1e6 if len(inv) else 0:.2f} Mb).')
+L.append(f'Whole-genome alignment: {len(blk):,} collinear blocks covering {(blk.b73_e - blk.b73_s).sum() / 1e6:,.0f} Mb '
+         f'of B73 and {(blk.pt_e - blk.pt_s).sum() / 1e6:,.0f} Mb of PT.')
 L.append('')
 for G in ['B73', 'PT']:
     d = cat[cat.genome.eq(G)]
@@ -178,6 +180,9 @@ for G in ['B73', 'PT']:
         if k == 'shared' or k.endswith('_only'):
             cf = x.confidence.value_counts()
             extra = f'  (high {cf.get("high", 0):,}, medium {cf.get("medium", 0):,})'
+        if k.endswith('_only'):
+            rr = x.reason.value_counts()
+            extra += f'  [no_hit {rr.get("no_hit", 0):,}, paralog_elsewhere {rr.get("paralog_elsewhere", 0):,}]'
         L.append(f'  {k:<10} {len(x):>7,}  {100 * len(x) / max(n, 1):5.1f}%{extra}')
     r = d[d['class'].eq('uncertain')].reason.value_counts()
     L.append('  uncertain by reason: ' + ', '.join(f'{k} {v:,}' for k, v in r.items()))

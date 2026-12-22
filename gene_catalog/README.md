@@ -8,17 +8,17 @@ is represented in the count matrices.
 
 | Class | Rule (same for both genomes; "other" = the other parent's genome) |
 |---|---|
-| `shared` | The gene's coding sequence aligns at its syntenic position in the other genome over ≥ 80% of its length at ≥ 90% identity, an annotated gene sits there (the partner), and there is no second equally good copy. |
-| `B73_only` / `PT_only` | No alignment anywhere in the other genome covers ≥ 30% of the coding sequence, the locus is anchored by the whole-genome alignment, the expected interval in the other genome has no assembly gap, and expression does not contradict it (below). |
+| `shared` | The gene's coding sequence aligns inside its syntenic window in the other genome over ≥ 80% of its length at ≥ 90% identity, an annotated gene sits there (the partner), and there is no second equally good copy. |
+| `B73_only` / `PT_only` | Nothing aligns in the syntenic window, the window has no assembly gap, and expression does not contradict it (below). `reason` says which kind:<br>• `no_hit`: no alignment anywhere in the other genome covers ≥ 30% of the coding sequence.<br>• `paralog_elsewhere`: the only hits are paralogs elsewhere, meaning diverged copies (< 90% identity) or genes already paired one-to-one with a different gene. |
 | `uncertain` | Everything else, with a reason (table below). |
 
 | `reason` (uncertain genes) | Meaning |
 |---|---|
-| `no_wga_anchor` | No whole-genome alignment block nearby, so the expected position in the other genome is unknown. |
+| `no_synteny_anchor` | No synteny anchors on the gene's sequence (mostly unplaced scaffolds), so its expected position is unknown. |
 | `assembly_gap` | No hit, but the expected interval contains an N run: absence can't be told from a gap in the assembly. |
 | `partial` | Syntenic hit covering < 80% of the coding sequence (fragment or partial deletion). |
 | `divergent` | Syntenic hit with enough coverage but identity < 90%. |
-| `non_syntenic` | Good hits only away from the syntenic position (a transposed or dispersed copy). |
+| `non_syntenic` | Good hits only outside the syntenic window, at least one of them to something other than a known paralog (a transposed or dispersed copy). |
 | `multicopy` | Two or more hits as good as the syntenic one (duplication; reads would be ambiguous). |
 | `unannotated_in_other` | A good syntenic hit, but no gene model there (an annotation problem, not absence). |
 | `pangene_conflict` | No hit, but the pan-gene table puts a gene of the other genome in the same pan-gene. |
@@ -36,17 +36,32 @@ unrelated sequence).
    because the PT annotation has no UTRs. N runs of ≥ 100 bp are recorded as assembly gaps.
 2. **Whole-genome alignment** (`02_wga`, array of 10). Each PT chromosome is aligned to the same B73 chromosome with
    minimap2 `-x asm10 -c --eqx` (primary alignments only). The PT chromosome is aligned in 1 Mb pieces, which keeps
-   memory low, and the coordinates are put back on the chromosome. Primary blocks of ≥ 5 kb with MAPQ ≥ 5 are the anchors.
-   A gene's position in the other genome is its coordinates mapped base by base through the block's alignment.
-   Between blocks, it is the stretch between the anchors flanking the gene. Inverted blocks ≥ 50 kb are also listed.
+   memory low, and the coordinates are put back on the chromosome.
 3. **Gene-to-genome mapping** (`03_gene_map`). Each gene's coding sequence is spliced-aligned to the whole other
-   genome (minimap2 `-x splice -uf`, up to 20 hits). Per hit: coverage of the coding sequence, identity
-   (1 − gap-compressed divergence), and whether it lies within 1 Mb of the expected position (syntenic).
-4. **Pan-genes.** MaizeGDB Pan-Zea v4 (`pan-zea.v4.pan-genes_hash.tsv.gz`) gives each gene's pan-gene, how many
+   genome (minimap2 `-x splice -uf`, up to 20 hits). Each hit records:
+   - coverage of the coding sequence;
+   - identity (1 − gap-compressed divergence);
+   - the annotated gene of the other genome that it overlaps.
+4. **Synteny from gene order** (`scripts/classify_genes.py`). Anchor pairs are B73–PT gene pairs that meet all of
+   these:
+   - each gene's best hit is strong (≥ 80% coverage, ≥ 90% identity);
+   - the best hit is unique (no second strong copy within 2% identity);
+   - each gene's best hit lands on the other gene.
+
+   Anchors off a chromosome's collinear backbone (more than 2 Mb from the running median of 21 neighbours) are
+   dropped. A gene's **syntenic window** in the other genome runs between the partners of its two flanking anchors,
+   ± 250 kb. Whole-genome alignment blocks are kept only where they agree with this backbone. They give a gene's exact
+   interval in the other genome: its start and end mapped base by base through the block's alignment. A short
+   interval for a gene with no hit means the locus itself is deleted. Runs of ≥ 4 anchors in reverse order are
+   listed as inversions.
+
+   A first version placed genes with the alignment blocks alone. Repeats in the blocks put about 8,000 genes per
+   genome outside their syntenic position, so synteny is now taken from gene order.
+5. **Pan-genes.** MaizeGDB Pan-Zea v4 (`pan-zea.v4.pan-genes_hash.tsv.gz`) gives each gene's pan-gene, how many
    annotations share it (core vs dispensable across maize), and whether partners share a pan-gene. If PT HiLo is not
    among the table's annotations, the report says so, and the table is used only on the B73 side.
-5. **Classes** (`04_classify`, `scripts/classify_genes.py`), as above.
-6. **Expression check** (`scripts/expression_check.py`). A gene missing from one parent should have almost no reads in
+6. **Classes** (`04_classify`, `scripts/classify_genes.py`), as above.
+7. **Expression check** (`scripts/expression_check.py`). A gene missing from one parent should have almost no reads in
    plants that carry only that parent's allele:
    - `PT_only`: the 26 B73 check plants, and RILs that are B73/B73 at the gene.
    - `B73_only`: RILs that are PT/PT at the gene.
@@ -56,7 +71,7 @@ unrelated sequence).
    it. `fail` moves the gene to `uncertain` (`expressed_in_absent_parent`). Genes with < 1 mean UMI in their own group
    are `low_expression` (not testable). B73 genes use the corrected B73-only STARsolo counts. PT genes use the B73+PT
    augmented requant, which counted the PT-only gene models.
-7. **Summary** (`scripts/summarize_catalog.py`): tables, figures and report.
+8. **Summary** (`scripts/summarize_catalog.py`): tables, figures and report.
 
 ## Folder layout
 
@@ -98,8 +113,8 @@ Expected cost (estimates, not yet measured on Hazel):
 | `representation.tsv` | Per genome × class: genes in the count matrix, in the shared k-mer matrix, called by dkHMM, expressed. |
 | `one_parent_genes.tsv` | The `B73_only` and `PT_only` genes with position, interval, pan-gene and expression. |
 | `gene_catalog.png/.pdf` | The figure, in five panels:<br>• **A:** classes per genome.<br>• **B:** reasons for `uncertain`.<br>• **C:** one-parent genes along the B73 chromosomes.<br>• **D:** expression check.<br>• **E:** coverage × identity of the B73 genes' syntenic hits in PT. |
-| `wga_dotplot.png/.pdf` | Alignment anchors per chromosome; inverted blocks in red. |
-| `wga_blocks.tsv`, `wga_inversions.tsv` | Anchor blocks and inverted segments ≥ 50 kb. |
+| `synteny_dotplot.png/.pdf` | Anchor gene pairs per chromosome (B73 vs PT position); inverted runs shaded red. |
+| `synteny_anchors.tsv`, `inversions.tsv`, `wga_blocks.tsv` | The anchor pairs, the inverted runs, and the collinear alignment blocks. |
 | `gene_catalog_report.txt` | The numbers above in text. |
 
 ## Caveats
@@ -109,8 +124,9 @@ Expected cost (estimates, not yet measured on Hazel):
   common cases, but not all.
 - **Coding sequence only.** Genes are compared on their coding sequence, so a gene whose 3′ UTR differs between the
   parents can still be `shared`. Different 3′ ends are the subject of the PT 3′-end step.
-- **Per-chromosome alignment.** Each PT chromosome is aligned only to the same B73 chromosome. Inter-chromosomal moves
-  show up as `non_syntenic` gene hits, not as alignment blocks.
+- **Per-chromosome alignment.** Each PT chromosome is aligned only to the same B73 chromosome, so the alignment is used
+  only for exact intervals. Synteny comes from the gene anchors, and moves between chromosomes show up as
+  `non_syntenic` gene hits.
 - **Thresholds are first-pass choices.** All of them are in `config.sh`. `catalog.tsv.gz` keeps the underlying
   coverage and identity values, so classes can be redrawn without rerunning the alignments.
 - **The expression check needs expression.** Leaf-silent genes are `low_expression` and keep their genome-based

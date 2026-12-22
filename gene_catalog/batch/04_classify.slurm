@@ -27,11 +27,12 @@ echo "job ${SLURM_JOB_ID:-local} on $(hostname), $(date)"
 python $SCRIPTS/classify_genes.py --ref "$GC_WORK/ref" --wga "$GC_WORK/wga" \
   --b73-hits "$GC_WORK/genemap/b73_to_pt.paf.gz" --pt-hits "$GC_WORK/genemap/pt_to_b73.paf.gz" \
   --pangene "$PANGENE" --out "$R" --cov-shared "$COV_SHARED" --id-shared "$ID_SHARED" \
-  --cov-absent "$COV_ABSENT" --syn-dist "$SYN_DIST" --min-block "$MIN_BLOCK"
+  --cov-absent "$COV_ABSENT" --syn-pad "$SYN_PAD" --min-block "$MIN_BLOCK"
 python $SCRIPTS/expression_check.py --catalog "$R/catalog_draft.tsv.gz" --export "$EXPORT" \
   --b73-counts "$B73_COUNTS" --pt-counts "$PT_COUNTS" --kmer-counts "$KMER_COUNTS" --out "$R/catalog.tsv.gz"
 python $SCRIPTS/summarize_catalog.py --catalog "$R/catalog.tsv.gz" --blocks "$R/wga_blocks.tsv" \
-  --inversions "$R/wga_inversions.tsv" --out "$R"
+  --anchors "$R/synteny_anchors.tsv" \
+  --inversions "$R/inversions.tsv" --out "$R"
 tar -czf "$GC_WORK/results.tar.gz" -C "$GC_WORK" results
 ls -lh "$R" "$GC_WORK/results.tar.gz"
 echo "done $(date)"
