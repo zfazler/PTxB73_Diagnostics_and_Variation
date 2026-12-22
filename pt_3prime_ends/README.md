@@ -32,8 +32,7 @@ B73 and gives the false-positive rate.
    the B73-only STARsolo run. The existing B73-only BAMs are reused for B73.
 3. **Where molecules end** (`04_collect`, `collect_ends.py`). Reads that run into the poly-A tail end in ≥ 8 A's that do
    not match the genome, which marks the exact end of the transcript. One molecule = plant × gene × UMI. The raw barcode and
-   UMI tags are used, because STARsolo leaves the corrected ones empty for reads outside annotated genes, and those are
-   the reads that show an unannotated end.
+   UMI tags are used, so that reads inside and outside annotated genes are treated the same way.
 4. **3′ end calls** (`05_call_ends`, `call_ends.py`).
    - Poly-A sites within 24 bp are one site.
    - Sites followed by A-rich sequence in either genome are dropped, since oligo-dT can prime there.

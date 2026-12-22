@@ -7,8 +7,8 @@ Each allele is read on its own genome, so no read has to align across B73-PT dif
   --genome B73   plants that are B73/B73 at the gene (BB) and the B73 checks (ctrl)
   --genome PT    plants that are PT/PT at the gene (PP)
 Reads: uniquely mapped, on the gene's strand, both ends inside the wide locus of loci.tsv. The raw barcode and UMI tags
-(CR, UR) are used, with the barcode corrected here (1 mismatch), because STARsolo writes CB/UB = "-" for reads outside
-annotated genes, and those are the reads that show an unannotated 3' end. One molecule = plant x gene x raw UMI.
+(CR, UR) are used, with the barcode corrected here (1 mismatch), so that reads inside and outside annotated genes are
+treated the same way: STARsolo corrects UMIs gene by gene. One molecule = plant x gene x raw UMI.
   site   molecules with a read that runs into the poly-A tail give the exact end (endlib.tail_site)
   last   3' end of the furthest read of every molecule, in 25-bp bins (support for genes with few tail reads)
 
