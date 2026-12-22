@@ -39,8 +39,8 @@ Confidence: shared genes are "high" when the pair is reciprocal or both are in t
 One-parent genes are "high" when the collinear alignment puts the gene's interval in the other genome at under half
 the gene's span (the locus is deleted), else "medium". expression_check.py adds its verdict afterwards.
 
-Also writes synteny_anchors.tsv, wga_blocks.tsv (collinear blocks), and inversions.tsv: runs of >= 4 consecutive
-anchors in reverse order relative to the chromosome's main orientation (gene-anchor inversions).
+Also writes synteny_anchors.tsv, wga_blocks.tsv (collinear blocks), and inversions.tsv: stretches of >= 4 anchors
+whose local order (over 5 anchors) runs against the chromosome's main orientation (gene-anchor inversions).
 
 Run   : python classify_genes.py --ref DIR --wga DIR --b73-hits b73_to_pt.paf.gz --pt-hits pt_to_b73.paf.gz
                                  [--pangene table.tsv.gz|none] --out DIR [thresholds]
@@ -269,24 +269,32 @@ def map_through(b, pos, G):
 # ---------------------------------------------------------------- inversions from gene order
 inv_rows = []
 for s, d in anc.groupby('b73_seq'):
-    d = d.sort_values('b73_pos')
+    d = d.sort_values('b73_pos').reset_index(drop=True)
     if len(d) < 10:
         continue
     main_dir = np.sign(np.corrcoef(d.b73_pos, d.pt_pos)[0, 1])
-    rev = np.sign(np.diff(d.pt_pos.to_numpy())) == -main_dir
-    j = 0
-    while j < len(rev):
-        if rev[j]:
-            k = j
-            while k + 1 < len(rev) and rev[k + 1]:
-                k += 1
-            if k - j + 2 >= 4:   # anchors j .. k+1
-                seg = d.iloc[j:k + 2]
-                inv_rows.append((s, seg.b73_pos.min(), seg.b73_pos.max(), seg.pt_seq.iloc[0], seg.pt_pos.min(),
-                                 seg.pt_pos.max(), len(seg), ','.join(seg.b73.head(3))))
-            j = k + 1
+    y = d.pt_pos.to_numpy()
+    # local direction over 5 anchors (robust to single out-of-order genes); runs separated by <= 2 anchors merged
+    loc = np.zeros(len(y), bool)
+    loc[2:-2] = np.sign(y[4:] - y[:-4]) == -main_dir
+    idx = np.flatnonzero(loc)
+    runs = []
+    for k in idx:
+        if runs and k - runs[-1][1] <= 3:
+            runs[-1][1] = k
         else:
-            j += 1
+            runs.append([k, k])
+    n = len(y)
+    for j0, j1 in runs:
+        l, r = max(j0 - 1, 0), min(j1 + 1, n - 1)    # extend while neighbouring anchors keep the reversed order
+        while l - 1 >= 0 and np.sign(y[l] - y[l - 1]) == -main_dir:
+            l -= 1
+        while r + 1 < n and np.sign(y[r + 1] - y[r]) == -main_dir:
+            r += 1
+        seg = d.iloc[l:r + 1]
+        if len(seg) >= 4:
+            inv_rows.append((s, seg.b73_pos.min(), seg.b73_pos.max(), seg.pt_seq.iloc[0], seg.pt_pos.min(),
+                             seg.pt_pos.max(), len(seg), ','.join(seg.b73.head(3))))
 inv = pd.DataFrame(inv_rows, columns=['b73_seq', 'b73_s', 'b73_e', 'pt_seq', 'pt_s', 'pt_e', 'n_anchors',
                                       'first_genes'])
 inv.to_csv(f'{a.out}/inversions.tsv', sep='\t', index=False)
