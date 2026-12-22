@@ -80,11 +80,12 @@ bash pt_3prime_ends/run_all.sh               # 01 -> 07
 START=05 bash pt_3prime_ends/run_all.sh      # restart the chain at a step
 ```
 
-The arrays run a few tasks at a time: at most 24 cores in step 03, and 12 in steps 04 and 06. Finished alignments and
+The chain uses at most 12 cores at once. `ALIGN_JOBS=2` runs two alignments at a time (24 cores), and `COUNT_JOBS=1`
+runs steps 04 and 06 one task at a time (4 cores). Finished alignments and
 collections are skipped on a rerun. After changing `TAIL_MIN`, delete `$TE_WORK/collected` first.
 
 Expected cost (estimates, not yet measured on Hazel):
-- Step 03: 2–6 hours per pool, two at a time.
+- Step 03: 2–6 hours per pool, one at a time, so up to a day.
 - Steps 04 and 06: up to a few hours per task.
 - Other steps: under an hour or two each.
 - Disk: about 150 GB of scratch, nearly all in `star_pt/` and `ref/STAR_PT/`. Both can be deleted once the results are final.
