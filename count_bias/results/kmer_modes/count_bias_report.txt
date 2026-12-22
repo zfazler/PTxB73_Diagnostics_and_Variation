@@ -1,0 +1,21 @@
+count-bias comparison: kmer_b73, kmer_pt, kmer_union, kmer_shared (reference: kmer_b73); common genes
+
+kmer_b73: 9487 divergent genes; median log2fc_PP_BB overall -0.105; PT-lower share among 6086 genes with a genotype effect 0.655; slope on kmer_div -0.501 [-0.565, -0.439], Spearman rho -0.166 (p 7.7e-60)
+   by bin  div0: +0.009 / 0.45  Q1: -0.039 / 0.57  Q2: -0.046 / 0.59  Q3: -0.102 / 0.64  Q4: -0.179 / 0.70  Q5: -0.262 / 0.74   (median log2fc / PT-lower share of sig.)
+kmer_pt: 9487 divergent genes; median log2fc_PP_BB overall 0.081; PT-lower share among 6013 genes with a genotype effect 0.372; slope on kmer_div 0.339 [0.277, 0.400], Spearman rho 0.136 (p 2.1e-40)
+   by bin  div0: +0.018 / 0.36  Q1: +0.011 / 0.47  Q2: +0.059 / 0.40  Q3: +0.088 / 0.36  Q4: +0.120 / 0.36  Q5: +0.201 / 0.30   (median log2fc / PT-lower share of sig.)
+kmer_union: 9487 divergent genes; median log2fc_PP_BB overall -0.015; PT-lower share among 5881 genes with a genotype effect 0.523; slope on kmer_div -0.100 [-0.164, -0.037], Spearman rho -0.018 (p 0.079)
+   by bin  div0: +0.011 / 0.45  Q1: -0.014 / 0.53  Q2: +0.000 / 0.50  Q3: -0.008 / 0.50  Q4: -0.032 / 0.54  Q5: -0.030 / 0.54   (median log2fc / PT-lower share of sig.)
+kmer_shared: 9487 divergent genes; median log2fc_PP_BB overall -0.011; PT-lower share among 5730 genes with a genotype effect 0.516; slope on kmer_div -0.089 [-0.149, -0.030], Spearman rho -0.016 (p 0.11)
+   by bin  div0: +0.015 / 0.36  Q1: -0.010 / 0.52  Q2: +0.005 / 0.49  Q3: -0.007 / 0.50  Q4: -0.031 / 0.54  Q5: -0.022 / 0.53   (median log2fc / PT-lower share of sig.)
+kmer_pt - kmer_b73: median per-gene change +0.129; slope on kmer_div 0.840 [0.790, 0.891]
+kmer_union - kmer_b73: median per-gene change +0.055; slope on kmer_div 0.401 [0.378, 0.427]
+kmer_shared - kmer_b73: median per-gene change +0.061; slope on kmer_div 0.412 [0.381, 0.443]
+
+By PT copy in the requant (identity >= 0.9, coverage >= 0.5): median log2fc_PP_BB [n genes] / PT-lower share of sig.
+kmer_b73: pt_copy -0.102 [9190] / 0.65  no_pt_copy -0.316 [315] / 0.73
+kmer_pt: pt_copy +0.078 [9190] / 0.38  no_pt_copy +0.234 [315] / 0.28
+kmer_union: pt_copy -0.015 [9190] / 0.52  no_pt_copy -0.042 [315] / 0.55
+kmer_shared: pt_copy -0.011 [9190] / 0.52  no_pt_copy -0.050 [315] / 0.52
+
+Reading: with no counting bias, panel A is flat near 0 and panel B near 0.5 in every bin. A bias that a recount removes shows as a falling line for the reference and a flat line for the recount, with panel C rising with divergence. Panel D should stay near 0 in every table.

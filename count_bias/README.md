@@ -23,6 +23,34 @@ under-expressed. Is the bias in the counts, and does counting only sequence that
 | `kmer_b73` falls, `kmer_pt` rises by a similar amount | Expected reference effect, a built-in positive control: each single-allele reference favours its own allele. |
 | Panel D (B73/B73 RILs vs B73 checks) moves with divergence | Something other than the allele at the gene differs between groups; treat all results with care. |
 
+## Results (run of 18 Dec 2026)
+
+**The PT-lower bias is a counting artifact. Allele-agnostic (shared k-mer) counting removes it.**
+
+![Count bias by divergence, all five count tables](results/all_tables/count_bias.png)
+
+On the 6,488 divergent genes that every table covers (PT/PT vs B73/B73 RILs; `results/all_tables/`):
+
+| Count table | Median log2FC PT/PT vs B73/B73 | PT-lower share of genes with a genotype effect | div0 → top bin | Spearman ρ with divergence |
+|---|---|---|---|---|
+| `star_b73` (B73-only STARsolo, re-merged with the corrected barcode maps) | −0.102 | 65.9% | +0.001 → −0.259 | −0.19 |
+| `star_aug` (augmented requant) | −0.203 | 69.7% | −0.164 → −0.293 | −0.12 |
+| `star_matched` (matched-window requant) | −0.223 | 71.7% | −0.064 → −0.252 | −0.07 |
+| `kmer_b73` (B73 k-mers only) | −0.089 | 64.6% | +0.008 → −0.235 | −0.17 |
+| `kmer_shared` (k-mers shared by both parents) | −0.003 | 50.5% | +0.010 → −0.012 | −0.01 (p 0.29) |
+
+- The B73-only counts are unbiased where the 3′ ends are identical and grow more PT-lower with divergence.
+  Counting only B73 k-mers reproduces this, so it is the allele sequence that is being counted against.
+- Both STAR requants add an offset of about −0.1 to −0.2 even at identical 3′ ends.
+- The 48 genes the requant gives no PT copy are badly undercounted in the requants (median −4.0); shared k-mers
+  bring them to −0.10.
+
+Folders: `all_tables/` is the five-table comparison above; `existing/` compares the three STAR tables alone on
+their 7,298 common genes; `kmer_modes/` compares the four k-mer modes on 9,487 genes. Each has the figure
+(`count_bias.png/.pdf`, `count_bias_by_copy.png/.pdf`), the report, bins, tests and per-gene tables.
+`gene_info.tsv` holds per-gene k-mer counts and divergence; `library_summary.tsv` the per-library read and UMI
+counts; `count_bias_tables.pdf` is a printable summary.
+
 ## How it works
 
 **Part 1: genotype split** (`scripts/genotype_split.py`, `scripts/compare_bias.py`)

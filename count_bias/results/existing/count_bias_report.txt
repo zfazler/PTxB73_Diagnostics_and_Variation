@@ -1,0 +1,17 @@
+count-bias comparison: star_b73, star_aug, star_matched (reference: star_b73); common genes
+
+star_b73: 7298 divergent genes; median log2fc_PP_BB overall -0.108; PT-lower share among 4663 genes with a genotype effect 0.660; slope on kmer_div -0.555 [-0.625, -0.483], Spearman rho -0.184 (p 1.1e-56)
+   by bin  div0: -0.000 / 0.50  Q1: -0.029 / 0.57  Q2: -0.051 / 0.57  Q3: -0.120 / 0.66  Q4: -0.186 / 0.70  Q5: -0.257 / 0.76   (median log2fc / PT-lower share of sig.)
+star_aug: 7298 divergent genes; median log2fc_PP_BB overall -0.230; PT-lower share among 5364 genes with a genotype effect 0.710; slope on kmer_div -0.948 [-1.088, -0.816], Spearman rho -0.120 (p 7.7e-25)
+   by bin  div0: -0.168 / 0.67  Q1: -0.129 / 0.71  Q2: -0.216 / 0.71  Q3: -0.247 / 0.70  Q4: -0.314 / 0.72  Q5: -0.347 / 0.72   (median log2fc / PT-lower share of sig.)
+star_matched: 7298 divergent genes; median log2fc_PP_BB overall -0.210; PT-lower share among 5293 genes with a genotype effect 0.701; slope on kmer_div -0.668 [-0.811, -0.534], Spearman rho -0.056 (p 1.9e-06)
+   by bin  div0: -0.108 / 0.67  Q1: -0.159 / 0.73  Q2: -0.209 / 0.71  Q3: -0.215 / 0.69  Q4: -0.248 / 0.70  Q5: -0.237 / 0.68   (median log2fc / PT-lower share of sig.)
+star_aug - star_b73: median per-gene change +0.002; slope on kmer_div -0.393 [-0.510, -0.276]
+star_matched - star_b73: median per-gene change +0.014; slope on kmer_div -0.113 [-0.240, 0.014]
+
+By PT copy in the requant (identity >= 0.9, coverage >= 0.5): median log2fc_PP_BB [n genes] / PT-lower share of sig.
+star_b73: pt_copy -0.106 [7248] / 0.66  no_pt_copy -0.684 [64] / 0.81
+star_aug: pt_copy -0.225 [7248] / 0.71  no_pt_copy -3.840 [64] / 0.98
+star_matched: pt_copy -0.203 [7248] / 0.70  no_pt_copy -3.841 [64] / 0.98
+
+Reading: with no counting bias, panel A is flat near 0 and panel B near 0.5 in every bin. A bias that a recount removes shows as a falling line for the reference and a flat line for the recount, with panel C rising with divergence. Panel D should stay near 0 in every table.

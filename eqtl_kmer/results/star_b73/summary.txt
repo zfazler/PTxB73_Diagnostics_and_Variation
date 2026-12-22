@@ -1,0 +1,11 @@
+plants 318, genes 15317, markers 2063; FDR 0.05
+cis: 15302 genes tested; 9563 cis-eGenes (62.5%)
+cis-eGenes where the PT allele lowers expression: 67.5% (50% expected without mapping bias)
+  masked genes among cis-eGenes: 2367 (24.8%); pt_lower among masked: 60.6%, unmasked: 69.7%
+trans: 376 significant gene x chromosome peaks in 356 genes (126 distal same-chromosome) (genome-wide 5% per-gene threshold -log10 p 3.96)
+hotspots (Poisson, Bonferroni over markers; expected 0.18 per marker): 5
+  chr1:257: 14 genes, 21% PT-up
+  chr1:218: 12 genes, 0% PT-up
+  chr3:200: 5 genes, 40% PT-up
+  chr6:120: 5 genes, 0% PT-up
+  chr6:173: 5 genes, 0% PT-up

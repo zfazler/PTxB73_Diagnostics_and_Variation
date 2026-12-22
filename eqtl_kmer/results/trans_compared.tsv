@@ -1,0 +1,5 @@
+run	peaks	genes	distal_same_chrom	pt_up_share	peaks_common_genes	genes_common	hotspots
+star_b73	376	356	126	0.5	310	297	5
+kmer_shared	545	509	140	0.4606	425	403	13
+star_aug	895	861	428	0.5229	501	484	9
+star_matched	1103	1070	529	0.544	555	540	20

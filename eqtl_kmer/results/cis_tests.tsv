@@ -1,0 +1,5 @@
+run	spearman_effect_vs_div	p_effect_vs_div	n_genes	spearman_ptlower_vs_div_egenes	p_ptlower_vs_div	n_egenes	ptlower_top_bin	ptlower_div0	fisher_odds	fisher_p
+star_b73	-0.2384	5.852e-150	11632	0.1777	1.97e-54	7527	0.7823	0.4599	4.219	2.914e-45
+kmer_shared	-0.0277	0.002811	11632	0.01756	0.1385	7119	0.5349	0.4703	1.296	0.009141
+star_aug	-0.3062	6.729e-249	11536	0.1339	2.991e-36	8742	0.8396	0.4485	6.436	3.919e-74
+star_matched	-0.2675	3.389e-185	11344	0.09689	1.558e-19	8668	0.8293	0.4469	6.012	1.004e-66

@@ -29,6 +29,33 @@ gene) or both are in the same pan-gene, else `medium`. A one-parent gene is `hig
 at that locus is shorter than half the gene (the locus itself is deleted), else `medium` (the locus is there, but holds
 unrelated sequence).
 
+## Results (run of 22 Dec 2026)
+
+**About 70% of genes are shared one-to-one; about 600 genes per genome are found in only one parent.**
+
+![Gene-content catalog](results/gene_catalog.png)
+
+| | B73 v5 | PT HiLo |
+|---|---|---|
+| shared | 27,882 (24,699 high confidence) | 26,697 (24,699 high confidence) |
+| one-parent (`B73_only` / `PT_only`) | 602 (146 no hit, 456 paralog elsewhere) | 587 (110 no hit, 477 paralog elsewhere) |
+| uncertain | 11,272 | 13,073 |
+
+- Synteny is anchored on 24,671 mutual, unique gene pairs.
+- The main uncertain reasons in B73 are `non_syntenic` (5,276), `multicopy` (3,107) and `unannotated_in_other`
+  (1,804).
+- One-parent genes are short (median coding sequence 492 bp in B73 and 726 bp in PT, against about 1,100 bp for
+  shared genes). Most are not expressed in leaf. Of those that are, 12 B73-only and 19 PT-only genes pass the
+  expression check and one fails.
+- 309 B73-only genes are in the shared k-mer count matrix, mostly through windows shared with a paralog.
+- Gene order shows 21 inverted segments covering 54.7 Mb. The largest are chr8 6.7–30.1 Mb, chr4 172.9–188.1 Mb
+  (Inv4m, with PT carrying the highland arrangement), chr10 85.7–92.1 Mb and chr9 110.7–113.3 Mb.
+- chr1 225–250 Mb, where the genetic map shows no recombination, is collinear between the two genomes.
+
+![Synteny dotplot](results/synteny_dotplot.png)
+
+All output files are in [`results/`](results/) and are described under Outputs below.
+
 ## How it works
 
 1. **Gene sequences** (`01_genes`, `scripts/prepare_genes.py`). One representative transcript per gene: the one

@@ -1,0 +1,26 @@
+genome	class	reason	confidence	genes
+B73	B73_only	no_hit	high	14
+B73	B73_only	no_hit	medium	132
+B73	B73_only	paralog_elsewhere	high	84
+B73	B73_only	paralog_elsewhere	medium	372
+B73	shared		high	24699
+B73	shared		medium	3183
+B73	uncertain	assembly_gap		4
+B73	uncertain	divergent		44
+B73	uncertain	expressed_in_absent_parent		1
+B73	uncertain	multicopy		3107
+B73	uncertain	no_synteny_anchor		721
+B73	uncertain	non_syntenic		5276
+B73	uncertain	partial		315
+B73	uncertain	unannotated_in_other		1804
+PT	PT_only	no_hit	high	10
+PT	PT_only	no_hit	medium	100
+PT	PT_only	paralog_elsewhere	high	65
+PT	PT_only	paralog_elsewhere	medium	412
+PT	shared		high	24699
+PT	shared		medium	1998
+PT	uncertain	divergent		72
+PT	uncertain	multicopy		3417
+PT	uncertain	non_syntenic		5636
+PT	uncertain	partial		773
+PT	uncertain	unannotated_in_other		3175

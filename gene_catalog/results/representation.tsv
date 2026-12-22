@@ -1,0 +1,7 @@
+genome	class	genes	in_count_matrix	in_kmer_shared	dkhmm_called	expressed
+B73	B73_only	602	602	309	602	12
+B73	shared	27882	27882	26963	27882	13137
+B73	uncertain	11272	11272	8067	10551	665
+PT	PT_only	587	523	0	0	19
+PT	shared	26697	2242	0	0	617
+PT	uncertain	13073	8917	0	0	336

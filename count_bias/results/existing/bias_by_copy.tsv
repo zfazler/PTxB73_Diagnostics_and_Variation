@@ -1,0 +1,37 @@
+count_table	copy	bin	n_genes	median_log2fc	ci_lo	ci_hi	share_pt_lower	n_sig	share_pt_lower_sig
+star_b73	pt_copy	div0	14	-0.0003999	-0.1762	0.1291	0.5	8	0.5
+star_b73	pt_copy	Q1	1461	-0.02927	-0.04654	-0.01639	0.5517	738	0.5732
+star_b73	pt_copy	Q2	1479	-0.05135	-0.06913	-0.0302	0.5558	896	0.5737
+star_b73	pt_copy	Q3	1452	-0.1196	-0.1477	-0.08807	0.615	958	0.6576
+star_b73	pt_copy	Q4	1438	-0.1855	-0.2216	-0.1576	0.6676	1007	0.7031
+star_b73	pt_copy	Q5	1404	-0.2476	-0.2807	-0.2177	0.6937	1004	0.755
+star_b73	pt_copy	all	7248	-0.1064	-0.1172	-0.09325	0.6156	4611	0.6586
+star_b73	no_pt_copy	Q2	1	-0.4856			1	1	1
+star_b73	no_pt_copy	Q3	4	-0.4113	-1.774	1.172	0.5	4	0.5
+star_b73	no_pt_copy	Q4	9	-0.7965	-1.256	0.1429	0.6667	6	0.8333
+star_b73	no_pt_copy	Q5	50	-0.684	-1.109	-0.4153	0.78	41	0.8293
+star_b73	no_pt_copy	all	64	-0.684	-0.9528	-0.4153	0.75	52	0.8077
+star_aug	pt_copy	div0	14	-0.1679	-0.4693	0.117	0.6429	9	0.6667
+star_aug	pt_copy	Q1	1461	-0.1292	-0.161	-0.1065	0.6489	920	0.7054
+star_aug	pt_copy	Q2	1479	-0.2164	-0.2606	-0.1779	0.6477	1075	0.7051
+star_aug	pt_copy	Q3	1452	-0.2444	-0.2944	-0.2093	0.6508	1093	0.6972
+star_aug	pt_copy	Q4	1438	-0.303	-0.3745	-0.2509	0.6794	1118	0.7147
+star_aug	pt_copy	Q5	1404	-0.3017	-0.3824	-0.2503	0.6681	1088	0.7105
+star_aug	pt_copy	all	7248	-0.2246	-0.2424	-0.2094	0.6588	5303	0.7066
+star_aug	no_pt_copy	Q2	1	-1.617			1	1	1
+star_aug	no_pt_copy	Q3	4	-3.269	-5.817	0.1164	0.75	3	1
+star_aug	no_pt_copy	Q4	9	-2.674	-4.071	-0.649	0.8889	9	0.8889
+star_aug	no_pt_copy	Q5	50	-4.176	-4.826	-3.409	0.98	48	1
+star_aug	no_pt_copy	all	64	-3.84	-4.593	-2.977	0.9531	61	0.9836
+star_matched	pt_copy	div0	14	-0.108	-0.615	0.01072	0.6429	9	0.6667
+star_matched	pt_copy	Q1	1461	-0.1594	-0.1928	-0.1258	0.6591	921	0.7307
+star_matched	pt_copy	Q2	1479	-0.2093	-0.2588	-0.1586	0.6626	1075	0.7079
+star_matched	pt_copy	Q3	1452	-0.212	-0.254	-0.168	0.6474	1081	0.691
+star_matched	pt_copy	Q4	1438	-0.2402	-0.2804	-0.2029	0.6648	1089	0.697
+star_matched	pt_copy	Q5	1404	-0.2099	-0.2533	-0.1576	0.6246	1057	0.6689
+star_matched	pt_copy	all	7248	-0.2035	-0.2206	-0.1832	0.6519	5232	0.6982
+star_matched	no_pt_copy	Q2	1	-1.617			1	1	1
+star_matched	no_pt_copy	Q3	4	-3.27	-5.819	0.1148	0.75	3	1
+star_matched	no_pt_copy	Q4	9	-2.674	-4.071	-0.6531	0.8889	9	0.8889
+star_matched	no_pt_copy	Q5	50	-4.178	-4.825	-3.368	0.98	48	1
+star_matched	no_pt_copy	all	64	-3.841	-4.597	-3.012	0.9531	61	0.9836

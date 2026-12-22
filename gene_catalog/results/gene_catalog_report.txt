@@ -1,0 +1,28 @@
+Gene-content catalog: B73 v5 (Zm00001eb.1) vs PT HiLo (Zm00109aa.1)
+
+Synteny: 24,671 one-to-one anchor gene pairs on the collinear backbone; 21 inverted runs (>= 4 anchors in reverse order, 54.7 Mb of B73, largest 23.37 Mb).
+Whole-genome alignment: 21,558 collinear blocks covering 1,178 Mb of B73 and 1,161 Mb of PT.
+
+B73 genes: 39,756
+  shared      27,882   70.1%  (high 24,699, medium 3,183)
+  B73_only       602    1.5%  (high 98, medium 504)  [no_hit 146, paralog_elsewhere 456]
+  uncertain   11,272   28.4%
+  uncertain by reason: non_syntenic 5,276, multicopy 3,107, unannotated_in_other 1,804, no_synteny_anchor 721, partial 315, divergent 44, assembly_gap 4, expressed_in_absent_parent 1
+  B73_only expression check: low_expression 590, pass 12, fail 1
+
+PT genes: 40,357
+  shared      26,697   66.2%  (high 24,699, medium 1,998)
+  PT_only        587    1.5%  (high 75, medium 512)  [no_hit 110, paralog_elsewhere 477]
+  uncertain   13,073   32.4%
+  uncertain by reason: non_syntenic 5,636, multicopy 3,417, unannotated_in_other 3,175, partial 773, divergent 72
+  PT_only expression check: low_expression 504, not_in_matrix 64, pass 19
+
+Pan-genes: no table used.
+
+Representation in the count matrices (see representation.tsv):
+  B73  B73_only   genes    602  in matrix    602  in shared k-mer matrix    309  dkHMM-called    602  expressed     12
+  B73  shared     genes 27,882  in matrix 27,882  in shared k-mer matrix 26,963  dkHMM-called 27,882  expressed 13,137
+  B73  uncertain  genes 11,272  in matrix 11,272  in shared k-mer matrix  8,067  dkHMM-called 10,551  expressed    665
+  PT   PT_only    genes    587  in matrix    523  in shared k-mer matrix      0  dkHMM-called      0  expressed     19
+  PT   shared     genes 26,697  in matrix  2,242  in shared k-mer matrix      0  dkHMM-called      0  expressed    617
+  PT   uncertain  genes 13,073  in matrix  8,917  in shared k-mer matrix      0  dkHMM-called      0  expressed    336

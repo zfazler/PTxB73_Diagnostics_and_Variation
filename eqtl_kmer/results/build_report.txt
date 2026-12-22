@@ -1,0 +1,11 @@
+sample key: 375 plants ({'ril': 298, 'nil': 51, 'b73': 26}); eqtl_include = 1: 318
+kmer_shared: /share/maize/zglover/eqtl_kmer/matrices/counts_shared_plus.tsv.gz
+  35339 genes; 359 of 375 key plants matched by geno_plant_id (dkHMM unit_id); median UMIs per plant 1,021,933
+star_b73: /share/maize/zglover/PTxB73xBRBseq_b73only/data/processed/Zea_mays_counts.txt
+  39756 genes; 375 of 375 key plants matched by expression sample_id; median UMIs per plant 914,071
+normalization plants (in every matrix): 359 ({'ril': 283, 'nil': 51, 'b73': 25})
+scan plants (eqtl_include = 1, in every matrix): 318 ({'ril': 268, 'nil': 50}); 251 lines
+genotypes: 2063 1-Mb markers x 318 plants; mean PT dosage 0.195; kinship diag mean 1.00; sessions {'2_1': 112, '1_1': 99, '3_1': 77, '3_2': 12, '2_2': 10, '1_2': 8}
+kmer_shared: filterByExpr keeps 14573 of 35339 genes; TMM factors 0.771-1.234; scan matrix 14573 genes x 318 plants -> /share/maize/zglover/eqtl_kmer/inputs/kmer_shared/eqtl_inputs.npz
+star_b73: filterByExpr keeps 15317 of 39756 genes; TMM factors 0.771-1.268; scan matrix 15317 genes x 318 plants -> /share/maize/zglover/eqtl_kmer/inputs/star_b73/eqtl_inputs.npz
+check vs original R output (/rsstu/users/r/rrellan/CERCA-Cold/ptxb73_anthocyanin/data/raw/expression/plant_log2CPM_M5_adjusted.csv.gz): 359 common plants, genes kept here 15317, there 15346, common 15300; per-gene r median 0.9986, 1st percentile 0.9942, r > 0.99 for 99.8%

@@ -1,0 +1,8 @@
+count_table	test	n	spearman_rho	spearman_p	ols_slope	slope_ci_lo	slope_ci_hi	overall_median_log2fc	overall_share_pt_lower_sig	n_sig
+kmer_b73	log2fc_PP_BB vs kmer_div (kmer_div > 0)	9487	-0.1664	7.709e-60	-0.5015	-0.5655	-0.4389	-0.1054	0.6546	6086
+kmer_pt	log2fc_PP_BB vs kmer_div (kmer_div > 0)	9487	0.136	2.136e-40	0.3388	0.277	0.4004	0.08053	0.3724	6013
+kmer_pt	change vs kmer_b73 (per gene) vs kmer_div	9505	0.5779	0	0.8403	0.79	0.8911	0.1289		
+kmer_union	log2fc_PP_BB vs kmer_div (kmer_div > 0)	9487	-0.01802	0.07917	-0.1002	-0.1636	-0.03737	-0.01512	0.5234	5881
+kmer_union	change vs kmer_b73 (per gene) vs kmer_div	9505	0.5804	0	0.4013	0.378	0.427	0.0552		
+kmer_shared	log2fc_PP_BB vs kmer_div (kmer_div > 0)	9487	-0.01644	0.1094	-0.08946	-0.1485	-0.0303	-0.01125	0.5157	5730
+kmer_shared	change vs kmer_b73 (per gene) vs kmer_div	9505	0.5398	0	0.412	0.3808	0.4432	0.06058		

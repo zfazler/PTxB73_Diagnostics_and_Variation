@@ -1,0 +1,25 @@
+count-bias comparison: star_b73, star_aug, star_matched, kmer_b73, kmer_shared (reference: star_b73); common genes
+
+star_b73: 6488 divergent genes; median log2fc_PP_BB overall -0.102; PT-lower share among 4105 genes with a genotype effect 0.659; slope on kmer_div -0.568 [-0.652, -0.491], Spearman rho -0.192 (p 6.2e-55)
+   by bin  div0: +0.001 / 0.43  Q1: -0.026 / 0.57  Q2: -0.047 / 0.56  Q3: -0.104 / 0.65  Q4: -0.188 / 0.71  Q5: -0.259 / 0.76   (median log2fc / PT-lower share of sig.)
+star_aug: 6488 divergent genes; median log2fc_PP_BB overall -0.203; PT-lower share among 4692 genes with a genotype effect 0.697; slope on kmer_div -0.966 [-1.098, -0.834], Spearman rho -0.115 (p 1.4e-20)
+   by bin  div0: -0.164 / 0.62  Q1: -0.112 / 0.70  Q2: -0.199 / 0.70  Q3: -0.218 / 0.69  Q4: -0.250 / 0.70  Q5: -0.293 / 0.71   (median log2fc / PT-lower share of sig.)
+star_matched: 6488 divergent genes; median log2fc_PP_BB overall -0.223; PT-lower share among 4707 genes with a genotype effect 0.717; slope on kmer_div -0.734 [-0.887, -0.584], Spearman rho -0.066 (p 9.1e-08)
+   by bin  div0: -0.064 / 0.62  Q1: -0.167 / 0.74  Q2: -0.227 / 0.72  Q3: -0.250 / 0.72  Q4: -0.264 / 0.71  Q5: -0.252 / 0.69   (median log2fc / PT-lower share of sig.)
+kmer_b73: 6488 divergent genes; median log2fc_PP_BB overall -0.089; PT-lower share among 4103 genes with a genotype effect 0.646; slope on kmer_div -0.500 [-0.570, -0.420], Spearman rho -0.169 (p 1e-42)
+   by bin  div0: +0.008 / 0.50  Q1: -0.036 / 0.58  Q2: -0.026 / 0.56  Q3: -0.078 / 0.63  Q4: -0.162 / 0.68  Q5: -0.235 / 0.74   (median log2fc / PT-lower share of sig.)
+kmer_shared: 6488 divergent genes; median log2fc_PP_BB overall -0.003; PT-lower share among 3876 genes with a genotype effect 0.505; slope on kmer_div -0.072 [-0.139, -0.004], Spearman rho -0.013 (p 0.29)
+   by bin  div0: +0.010 / 0.38  Q1: -0.009 / 0.52  Q2: +0.018 / 0.47  Q3: +0.004 / 0.49  Q4: -0.029 / 0.53  Q5: -0.012 / 0.52   (median log2fc / PT-lower share of sig.)
+star_aug - star_b73: median per-gene change +0.009; slope on kmer_div -0.398 [-0.520, -0.278]
+star_matched - star_b73: median per-gene change +0.010; slope on kmer_div -0.166 [-0.303, -0.028]
+kmer_b73 - star_b73: median per-gene change +0.006; slope on kmer_div 0.068 [0.020, 0.112]
+kmer_shared - star_b73: median per-gene change +0.067; slope on kmer_div 0.497 [0.457, 0.540]
+
+By PT copy in the requant (identity >= 0.9, coverage >= 0.5): median log2fc_PP_BB [n genes] / PT-lower share of sig.
+star_b73: pt_copy -0.100 [6453] / 0.66  no_pt_copy -0.722 [48] / 0.82
+star_aug: pt_copy -0.196 [6453] / 0.69  no_pt_copy -4.033 [48] / 1.00
+star_matched: pt_copy -0.219 [6453] / 0.71  no_pt_copy -4.034 [48] / 1.00
+kmer_b73: pt_copy -0.088 [6453] / 0.65  no_pt_copy -0.500 [48] / 0.75
+kmer_shared: pt_copy -0.002 [6453] / 0.50  no_pt_copy -0.097 [48] / 0.56
+
+Reading: with no counting bias, panel A is flat near 0 and panel B near 0.5 in every bin. A bias that a recount removes shows as a falling line for the reference and a flat line for the recount, with panel C rising with divergence. Panel D should stay near 0 in every table.

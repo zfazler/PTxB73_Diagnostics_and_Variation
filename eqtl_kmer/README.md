@@ -22,6 +22,35 @@ The scan is the original one, `PTxB73xBRBseq/scripts/08b_eqtl_scan.py`, run unch
   genome-wide null, BH FDR 0.05.
 - Hotspots: Poisson excess of trans peaks per marker.
 
+## Results (run of 22 Dec 2026)
+
+**Shared k-mer counts remove most of the PT-lower cis bias.**
+
+![eQTL on star_b73 vs kmer_shared counts](results/eqtl_compare.png)
+
+On the 13,112 genes tested in both runs (318 plants):
+
+| Run | PT-lower share of cis-eGenes | div0 → top divergence bin | Spearman ρ, effect vs divergence |
+|---|---|---|---|
+| `star_b73` | 66.5% | 46.0% → 78.2% | −0.24 |
+| `kmer_shared` | 52.9% | 47.0% → 53.5% | −0.03 |
+| `star_aug` | 74.9% | 44.8% → 84.0% | −0.31 |
+| `star_matched` | 76.2% | 44.7% → 82.9% | −0.27 |
+
+- Per-gene cis effects agree well between `star_b73` and `kmer_shared` (r 0.86). They differ mainly in the most
+  divergent genes, where the k-mer effect is less PT-lower (+0.15 log2 in the top bin, 0 at identical ends).
+- 6,750 cis-eGenes are found by both runs. Of the 1,338 found only on `star_b73`, 89% are PT-lower.
+- A small residual remains: 52.7% PT-lower on all 14,566 `kmer_shared` genes (binomial p 8e-7).
+- Of the 15,302 `star_b73` genes, 866 lack a PT window or shared k-mers and drop out of `kmer_shared`. They are the
+  most biased in `star_b73` (76–78% PT-lower).
+- Trans: 545 peaks and 13 hotspots on `kmer_shared` vs 376 and 5 on `star_b73`. The chr1:218 and chr1:257
+  hotspots are found in every run.
+
+Files: `comparison_report.txt` (all numbers), `eqtl_compare.png/.pdf`, `cis_genes_compared.tsv.gz` (per-gene
+effects in both runs), `gene_accounting.tsv` (why each gene is or isn't in each run), the per-bin and test tables,
+the trans and hotspot comparisons, `plants_used.tsv`, `build_report.txt`, and each run's own
+`cis_eqtl.tsv`, `trans_eqtl.tsv`, `hotspots.tsv` and `summary.txt` in `kmer_shared/` and `star_b73/`.
+
 ## How it works
 
 **Expression processing** (`scripts/build_inputs.py`). The original R steps (`06_export_plant_matrices.R` and
