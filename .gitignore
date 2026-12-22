@@ -15,3 +15,5 @@ gene_catalog/logs/*
 !gene_catalog/logs/.gitkeep
 pt_3prime_ends/logs/*
 !pt_3prime_ends/logs/.gitkeep
+eqtl_map/logs/*
+!eqtl_map/logs/.gitkeep
