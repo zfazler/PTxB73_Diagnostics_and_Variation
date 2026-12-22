@@ -127,6 +127,8 @@ Expected cost (estimates):
 
 ## Outputs (`$EQ_WORK`)
 
+A permanent copy of `counts_extra/`, `extra_libraries.tsv`, `inputs/` and `matrices/` from the 22 Dec 2026 run is at `/rsstu/users/r/rrellan/CERCA-Cold/ptxb73_diagnostics_archive_2026-12/eqtl_kmer/` (the `/share` copy is purged after 30 days). `scans/` was not kept; step 02 rebuilds it in a few minutes.
+
 | Path | Contents |
 |---|---|
 | `matrices/counts_shared_plus.tsv.gz` | The shared k-mer matrix with the NIL and NIL-DH libraries added. |

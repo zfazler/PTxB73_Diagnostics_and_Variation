@@ -147,6 +147,8 @@ python count_bias/scripts/compare_bias.py star_b73=split/star_b73.genes.tsv.gz [
 
 ## Outputs (`$WORK`)
 
+A permanent copy of `matrices/` from the 18 Dec 2026 run is at `/rsstu/users/r/rrellan/CERCA-Cold/ptxb73_diagnostics_archive_2026-12/count_bias/matrices/` (the `/share` copy is purged after 30 days). The B73-only re-merge and the augmented and matched requant counts it read are archived there too, under `PTxB73xBRBseq_b73only/`, `PTxB73xBRBseq_b73pt_aug/` and `PTxB73xBRBseq_b73pt_matched/` (`data/processed/`).
+
 | Path | Contents |
 |---|---|
 | `matrices/counts_shared.tsv.gz` | **The allele-agnostic matrix.** Genes × dkHMM units (the genotype plant IDs that eqtl_01 joins to), UMIs. Genes without a PT window are left out. |
