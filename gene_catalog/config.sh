@@ -27,11 +27,11 @@ PANGENE=${PANGENE:-$GC_WORK/pangenes/$(basename "$PANGENE_URL")}
 
 # Count matrices for the expression check (B73 checks, and RILs by genotype near the gene). Missing files are skipped.
 #   B73_COUNTS  B73 gene models: corrected B73-only STARsolo re-merge (genes x samples, 04_merge_pools.R output)
-#   PT_COUNTS   PT gene models: the B73+PT augmented requant (PT-only models were counted there), ML_export CSV with
-#               plant_metadata.csv next to it
+#   PT_COUNTS   PT gene models: the B73+PT augmented requant (PT-only models were counted there), merged by
+#               04_merge_pools.R (genes x samples, all features; the ML_export CSV is filtered to expressed genes)
 #   KMER_COUNTS allele-agnostic matrix from count_bias (only used to record which genes it holds)
 B73_COUNTS=${B73_COUNTS:-/share/maize/zglover/PTxB73xBRBseq_b73only/data/processed/Zea_mays_counts.txt}
-PT_COUNTS=${PT_COUNTS:-/share/maize/zglover/PTxB73xBRBseq_b73pt_aug/results/ML_export/plant_counts_raw_UMI.csv.gz}
+PT_COUNTS=${PT_COUNTS:-/share/maize/zglover/PTxB73xBRBseq_b73pt_aug/data/processed/Zea_mays_counts.txt}
 KMER_COUNTS=${KMER_COUNTS:-/share/maize/zglover/count_bias/matrices/counts_shared.tsv.gz}
 
 # method parameters (defaults are what the README describes)

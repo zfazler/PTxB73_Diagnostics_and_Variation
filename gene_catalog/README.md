@@ -70,7 +70,7 @@ unrelated sequence).
    alignment. `pass` means the mean CPM in each group lacking the gene is ≤ 10% of the mean CPM in the group that has
    it. `fail` moves the gene to `uncertain` (`expressed_in_absent_parent`). Genes with < 1 mean UMI in their own group
    are `low_expression` (not testable). B73 genes use the corrected B73-only STARsolo counts. PT genes use the B73+PT
-   augmented requant, which counted the PT-only gene models.
+   augmented requant, which counted the PT-only gene models (its merged, unfiltered `Zea_mays_counts.txt`).
 8. **Summary** (`scripts/summarize_catalog.py`): tables, figures and report.
 
 ## Folder layout
