@@ -67,6 +67,7 @@ B73 and gives the false-positive rate.
 | `run_all.sh` | Submits 01 → 07. |
 | `batch/` | SLURM jobs 01–07. |
 | `scripts/` | Python code. |
+| `results/` | Figures, reports and tables of the final run, copied here by step 07. |
 | `logs/` | SLURM logs. |
 
 ## Running on Hazel
@@ -100,7 +101,8 @@ Expected cost (estimates, not yet measured on Hazel):
 | `gene_table.tsv.gz` | Everything per gene: class, capture, eQTL effects, genotype-split differences. |
 | `class_by_bin.tsv`, `capture_by_bin.tsv`, `ptlower_by_group.tsv`, `split_by_bin.tsv`, `uncounted_genes.tsv` | The tables behind the report. |
 
-`$TE_WORK/matrices/counts_own_genome.tsv.gz` holds the own-genome counts, genes × plants.
+`$TE_WORK/matrices/counts_own_genome.tsv.gz` holds the own-genome counts, genes × plants. It stays on
+scratch, where files are deleted after 30 days, so copy it to permanent storage.
 
 ## Caveats
 

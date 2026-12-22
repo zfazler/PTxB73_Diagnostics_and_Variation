@@ -56,7 +56,7 @@ example `RUN=star_b73 EM_WORK=/share/maize/zglover/eqtl_map_star_b73 bash eqtl_m
 | `scripts/compare_physical.py` | Comparison with the physical-position scan, and the figure. |
 | `scripts/mapcoord.py` | bp ↔ cM conversion. |
 
-## Outputs (`$EM_WORK/results`, packed in `$EM_WORK/eqtl_map_results.tar.gz`)
+## Outputs (`$EM_WORK/results`, packed without the `.npy` files in `$EM_WORK/eqtl_map_results.tar.gz`)
 
 | File | Contents |
 |---|---|
